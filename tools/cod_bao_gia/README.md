@@ -1,0 +1,20 @@
+# COD Linvol → Báo giá Midea
+
+```
+pip install openpyxl pymupdf
+python cod_to_quote.py "ELV-xxxx - COD ....xlsm"
+python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhuan 10 -o BaoGia.xlsx
+```
+
+| Lấy tự động từ COD | Nhập tay (ô vàng, sheet "Tính giá") |
+|---|---|
+| Tên dự án, địa chỉ, ngày, số BG | Giá thiết bị Linvol (hoặc truyền `--gia`) |
+| Danh sách thang, số lượng, mô tả | % lợi nhuận PPP (hoặc `--loi-nhuan`) |
+| Toàn bộ thông số kỹ thuật (sheet Technical) | Giá lắp đặt bên thứ 3 nếu khác bảng COD |
+| Giá lắp đặt (bảng InstallationCost ẩn trong COD) | |
+| Ảnh cabin/COP/LOP/tay vịn (thư mục `anh/`) | |
+
+- `mau_bao_gia.xlsx`: mẫu (thư, logo, sheet chức năng P/F). Sửa mẫu là sửa mọi báo giá sau.
+- `anh/<MÃ>.png`: ảnh theo mã. Thiếu mã nào thì script báo, tự lưu ảnh đúng tên là xong.
+- Catalogue mới: `python tach_anh_catalog.py catalogue.pdf` (không ghi đè ảnh có sẵn).
+- Kiểm tra: `python test_cod_to_quote.py`
