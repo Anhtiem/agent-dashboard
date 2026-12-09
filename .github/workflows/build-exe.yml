@@ -18,6 +18,9 @@ jobs:
       - run: python test_cod_to_quote.py
         env:
           PYTHONIOENCODING: utf-8
+      - run: python app_bao_gia.py
+        env:
+          BAOGIA_THU: '1'
       - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" app_bao_gia.py
       - uses: actions/upload-artifact@v4
         with:

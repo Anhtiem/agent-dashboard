@@ -118,6 +118,8 @@ def giao_dien():
     b_tao.config(command=tao)
     b_mo.config(command=lambda: os.startfile(ket_qua['out']))
     b_tm.config(command=lambda: os.startfile(Path(ket_qua['out']).parent))
+    if os.environ.get('BAOGIA_THU'):  # CI: mở cửa sổ, tạo báo giá thử từ COD mẫu nếu có, rồi đóng
+        root.after(1500, root.destroy)
     root.mainloop()
 
 
