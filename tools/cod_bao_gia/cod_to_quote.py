@@ -18,7 +18,17 @@ from openpyxl.utils import get_column_letter as L
 
 HERE = Path(__file__).parent
 TEMPLATE = HERE / 'mau_bao_gia.xlsx'
-IMG_DIR = HERE / 'anh'
+IMG_DIR = HERE / 'anh'                       # ảnh đóng gói sẵn
+ANH_MAY = Path(r'C:\Users\Win\OneDrive\00. Project\Phuong_An\02_San_pham\Anh_thang')  # ảnh anh tự thêm/cập nhật, ưu tiên
+
+
+def anh(code):
+    """Đường dẫn ảnh <code>.png: thư mục ảnh trên máy trước, rồi ảnh đóng gói."""
+    for d in (ANH_MAY, IMG_DIR):
+        f = Path(d) / f'{code}.png'
+        if f.exists():
+            return f
+    return IMG_DIR / f'{code}.png'
 VAL_W = 26  # độ rộng cột giá trị sheet Technical
 CATALOG_LINK = 'https://drive.google.com/file/d/1TW9Ve28kkQzNkSULXE0lfhDbWcMfMgK4/view?usp=sharing'
 
@@ -522,7 +532,7 @@ def build_pricing(wb, lifts, after='R1 List'):
 
 
 def build_images(wb, lifts):
-    """Sheet ẢNH: mỗi nhóm thang 1 khối gồm cabin, COP, LOP, tay vịn, sàn (lấy từ thư mục anh/)."""
+    """Sheet ẢNH: mỗi nhóm thang 1 khối gồm cabin, COP, LOP, tay vịn, trần, sàn, đèn báo tầng (lấy từ thư mục anh/)."""
     from openpyxl.worksheet.pagebreak import Break, RowBreak
     ws = wb['ẢNH']
     ws._images = [im for im in ws._images if im.anchor._from.row < 6]   # giữ logo
@@ -544,7 +554,11 @@ def build_images(wb, lifts):
         items = [('Cabin', raw.get('Car Model')),
                  ('COP', raw.get('COP (Car Operation Panel)')),
                  ('LOP', raw.get('LOP (Landing Operation Panel)')),
-                 ('Tay vịn', raw.get('Handrail Type (Model)'))]
+                 ('Tay vịn', raw.get('Handrail Type (Model)')),
+                 ('Trần', raw.get('Ceiling Type')),
+                 ('Sàn', raw.get('Car Floor Type')),
+                 ('Đèn báo tầng', raw.get('Hall Lantern Type'))]
+        items = [(lab, (re.findall(r'[A-Z]{1,4}-?\d+[A-Z]*', str(v).upper()) or [None])[0] if v else None) for lab, v in items]
         if 'checkered' in str(raw.get('Car Floor Type', '')).lower() or raw.get('Car Floor Material') == 'Steel':
             items.append(('Sàn', 'SAN_THEP_GAN'))
         if 'Freight' in str(raw.get('Elevator Type')):
@@ -554,7 +568,7 @@ def build_images(wb, lifts):
         for lab, code in items:
             if not code:
                 continue
-            f = IMG_DIR / f'{code}.png'
+            f = anh(code)
             img = XLImage(str(f)) if f.exists() else None
             span = 2 if lab == 'Cabin' and img and img.width > img.height else 1
             if img:
@@ -762,7 +776,7 @@ def main(argv=None):
     for x in canh_bao:
         print('CẢNH BÁO:', x)
     if missing:
-        print('Chưa có ảnh (lưu ảnh vào anh/<MÃ>.png rồi chạy lại):', ', '.join(missing))
+        print(f'Chưa có ảnh (lưu <MÃ>.png vào {ANH_MAY} rồi chạy lại):', ', '.join(missing))
     if CHUA_DICH:
         print('Giá trị COD chưa có bản dịch (đang để nguyên tiếng Anh, thêm vào TR nếu cần):')
         for v in sorted(CHUA_DICH):

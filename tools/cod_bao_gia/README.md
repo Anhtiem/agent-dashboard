@@ -19,8 +19,12 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 - Thêm `--lap-dat-trong`: không tra giá lắp đặt từ COD, ô lắp đặt (vàng) để trống cho nhập tay.
 - Thêm `--phuong-an`: lưu vào `Phuong_An\04_Du_an\<Mã DA>_<Tên>\03_Output\YYYYMMDD_Bao-gia-thang-may_<Mã DA>_vN.xlsx`. Mã DA lấy từ ô Project No. trong COD. Nếu đã có thư mục bắt đầu bằng mã đó thì dùng lại, chưa có thì tạo `01_Input`, `02_Checking`, `03_Output`. COD được chép vào `01_Input`; số `vN` tự tăng nên không ghi đè bản cũ. Thư mục gốc khác thì ghi `--phuong-an "D:\Phuong_An"`.
 - `mau_bao_gia.xlsx`: mẫu (thư, logo, sheet chức năng P/F). Sửa mẫu là sửa mọi báo giá sau.
-- `anh/<MÃ>.png`: ảnh theo mã. Thiếu mã nào thì script báo, tự lưu ảnh đúng tên là xong.
-- Catalogue mới: `python tach_anh_catalog.py catalogue.pdf` (không ghi đè ảnh có sẵn).
+- Ảnh theo mã `<MÃ>.png`, tìm ở `Phuong_An\02_San_pham\Anh_thang\` trước, rồi `anh/` đóng gói sẵn (79 ảnh: cabin, COP, LOP, tay vịn, trần, sàn, đèn báo tầng từ catalogue Linvol V8 2025 và Midea Linvol 251215).
+- Cập nhật ảnh nhanh, ngay trong tab "Lập COD" (bấm vào ô cần ảnh trước):
+  - **Dán ảnh**: Win+Shift+S khoanh ảnh trên PDF/web rồi bấm Dán. Lưu thành `<MÃ>.png` (ghi đè ảnh cũ).
+  - **Chọn ảnh…**: lấy file ảnh có sẵn.
+  - **Từ catalogue…**: chọn 1 hay nhiều PDF catalogue mới, tự tách ảnh mọi mã có trong COD mẫu (không ghi đè ảnh có sẵn). Trang chỉ có hình thì đọc mã bằng OCR.
+- Dòng lệnh: `python tach_anh_catalog.py cat1.pdf cat2.pdf --cod COD_Template_Official_R9.xlsm [--ra THU_MUC] [--ghi-de]`.
 - Kiểm tra: `python test_cod_to_quote.py`
 
 ## Phần mềm trên máy (BaoGiaThang.exe)
@@ -33,7 +37,7 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 ## Lập COD (tab thứ 2 của BaoGiaThang.exe)
 
 - COD mẫu: tự lấy bản có số R lớn nhất trong `Phuong_An\02_San_pham\COD_Template\` (R9, R10…). Phòng Kỹ thuật cập nhật mẫu mới thì chỉ cần thả file vào đó rồi bấm **Lấy bản mới nhất**. Không đưa file mẫu lên repo, vì file có bảng giá vốn ẩn.
-- Nhập thông tin dự án một lần. Thêm hoặc nhân bản từng thang, chọn loại thang, cấu hình, mẫu cabin. Các ô xổ xuống lấy đúng danh sách của mẫu. Ảnh cabin, COP, LOP, tay vịn hiện bên phải (thư mục `anh/`).
+- Nhập thông tin dự án một lần. Thêm hoặc nhân bản từng thang, chọn loại thang, cấu hình, mẫu cabin. Các ô xổ xuống lấy đúng danh sách của mẫu. Ảnh cabin, COP, LOP, tay vịn, trần, sàn hiện bên phải; dưới ảnh có nút cập nhật ảnh.
 - **Xuất file COD**: mở Excel trên máy, chép sheet thang của mẫu cho từng thang (giữ macro, nút, danh sách, khoá ô như khi bấm Apply), xoá sheet trống, lưu `04_Du_an\<Mã DA>_<Tên>\01_Input\YYYYMMDD_COD_<Mã DA>_vN.xlsm`. Kèm file `.json` cùng tên, mở lại bằng **Mở dự án…** để sửa hoặc làm COD tương tự.
 - Cần Microsoft Excel. Nếu macro Apply của mẫu mới khác R9, phần mềm báo để kiểm lại (`cod_lap.APPLY_DA_BIET`).
 - Kiểm tra: `python test_cod_lap.py` (chạy trên Excel giả).

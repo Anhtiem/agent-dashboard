@@ -14,17 +14,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install openpyxl pillow xlrd pyinstaller pywin32 oletools
+      - run: pip install openpyxl pillow xlrd pyinstaller pywin32 oletools pymupdf rapidocr_onnxruntime
       - run: python test_cod_to_quote.py
         env:
           PYTHONIOENCODING: utf-8
       - run: python test_cod_lap.py
         env:
           PYTHONIOENCODING: utf-8
+      - run: python test_tach_anh.py
+        env:
+          PYTHONIOENCODING: utf-8
       - run: python app_bao_gia.py
         env:
           BAOGIA_THU: '1'
-      - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" --hidden-import app_lap_cod --hidden-import win32com.client app_bao_gia.py
+      - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" --hidden-import app_lap_cod --hidden-import tach_anh_catalog --hidden-import win32com.client --collect-all rapidocr_onnxruntime app_bao_gia.py
       - uses: actions/upload-artifact@v4
         with:
           name: BaoGiaThang

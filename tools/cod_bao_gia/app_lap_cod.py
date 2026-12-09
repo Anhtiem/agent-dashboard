@@ -3,7 +3,7 @@ import os, re, threading, traceback
 from pathlib import Path
 
 import cod_lap as C
-from cod_to_quote import IMG_DIR, PHUONG_AN
+from cod_to_quote import ANH_MAY, PHUONG_AN, anh
 
 DAU = {'B2', 'B9', 'B10', 'D8', 'D26'}  # các ô nằm ở phần đầu của thang, không lặp trong form
 
@@ -14,7 +14,7 @@ def tim_anh(val):
         return None
     s = str(val).strip()
     for k in [s] + re.findall(r'[A-Z]{1,4}-?\d+[A-Z]*', s.upper()):
-        p = Path(IMG_DIR) / f'{k}.png'
+        p = anh(k)
         if p.exists():
             return p
     return None
@@ -100,7 +100,61 @@ def tab_lap_cod(parent, cd, luu_cd):
     anh_cap = ttk.Label(phai, text='', wraplength=280, justify='center')
     anh_cap.pack(fill='x')
 
+    # --- cập nhật ảnh nhanh: dán (Win+Shift+S rồi bấm Dán), chọn file, hoặc tách cả catalogue PDF ---
+    nut_anh = ttk.Frame(phai)
+    nut_anh.pack(fill='x', pady=(4, 0))
+
+    def ma_anh():
+        val = str(st.get('anh_val') or '').strip()
+        m = re.findall(r'[A-Z]{1,4}-?\d+[A-Z]*', val.upper())
+        return m[0] if m else re.sub(r'[\\/:*?"<>|]', '_', val)
+
+    def luu_anh(im):
+        ma = ma_anh()
+        if not ma:
+            return messagebox.showinfo('Ảnh', 'Bấm vào một ô (mẫu cabin, COP, LOP...) trước.')
+        ANH_MAY.mkdir(parents=True, exist_ok=True)
+        im.convert('RGB').save(ANH_MAY / f'{ma}.png')
+        xem_anh(st['anh_val'], st.get('anh_nhan', ''))
+
+    def dan_anh():
+        from PIL import ImageGrab
+        im = ImageGrab.grabclipboard()
+        if isinstance(im, list) and im:       # copy file ảnh trong Explorer
+            im = Image.open(im[0])
+        if not isinstance(im, Image.Image):
+            return messagebox.showinfo('Ảnh', 'Clipboard chưa có ảnh. Bấm Win+Shift+S, khoanh vùng ảnh rồi bấm Dán.')
+        luu_anh(im)
+
+    def chon_anh():
+        p = filedialog.askopenfilename(filetypes=[('Ảnh', '*.png *.jpg *.jpeg *.bmp *.webp')])
+        if p:
+            luu_anh(Image.open(p))
+
+    def tu_catalogue():
+        pdfs = filedialog.askopenfilenames(title='Chọn catalogue PDF', filetypes=[('PDF', '*.pdf')])
+        if not pdfs:
+            return
+        anh_cap.config(text='Đang tách ảnh từ catalogue...')
+
+        def chay():
+            import tach_anh_catalog as T
+            try:
+                chi = T.ma_trong_mau(st['mau']) if st.get('mau') else None
+                n = [m for p in pdfs for m in T.tach(p, ANH_MAY, chi)]
+                msg = f'Đã thêm {len(n)} ảnh mới vào {ANH_MAY}' + (':\n' + ', '.join(sorted(n)) if n else
+                                                                    '\n(ảnh đã có không bị ghi đè)')
+            except Exception as e:
+                msg = f'Lỗi tách ảnh: {e}'
+            f.after(0, lambda: (messagebox.showinfo('Catalogue', msg), xem_anh(st.get('anh_val'), st.get('anh_nhan', ''))))
+        threading.Thread(target=chay, daemon=True).start()
+
+    for txt, cmd in [('Dán ảnh', dan_anh), ('Chọn ảnh…', chon_anh), ('Từ catalogue…', tu_catalogue),
+                     ('Thư mục', lambda: (ANH_MAY.mkdir(parents=True, exist_ok=True), os.startfile(ANH_MAY)))]:
+        ttk.Button(nut_anh, text=txt, command=cmd).pack(side='left', padx=1)
+
     def xem_anh(val, nhan=''):
+        st['anh_val'], st['anh_nhan'] = val, nhan
         p = tim_anh(val)
         if p:
             im = Image.open(p)
