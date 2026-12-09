@@ -591,7 +591,7 @@ def lift_info(raw):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('cod')
-    ap.add_argument('-o', '--out')
+    ap.add_argument('-o', '--out', help='Nơi lưu. Mặc định: cùng thư mục với file COD')
     ap.add_argument('--so-bg', help='Số báo giá, mặc định HCM-MD-<ddmmyy>/1')
     ap.add_argument('--gia', default='', help='Giá thiết bị Linvol/thang: "FF1-FF4=541700000,P5=329500000"')
     ap.add_argument('--loi-nhuan', type=float, help='%% lợi nhuận PPP, vd 10')
@@ -629,10 +629,10 @@ def main():
     wb.calculation.fullCalcOnLoad = True
 
     safe = re.sub(r'[\\/:*?"<>|]', '_', str(info['project']))
-    out = Path(a.out or f'BG-LINVOL-{safe}-{today:%d%m%y}.xlsx')
+    out = Path(a.out) if a.out else Path(a.cod).resolve().parent / f'BG-LINVOL-{safe}-{today:%d%m%y}.xlsx'  # cạnh file COD
     wb.save(out)
 
-    print(f'Đã tạo: {out}')
+    print(f'Đã tạo: {out.resolve()}')
     print(f'  {len(lifts)} nhóm thang, {sum(e["qty"] for e in lifts)} thang')
     for e in lifts:
         ins = f'{e["install"]:,.0f}' if e['install'] else 'KHÔNG TRA ĐƯỢC – nhập tay'
