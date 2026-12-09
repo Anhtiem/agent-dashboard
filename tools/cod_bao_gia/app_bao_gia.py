@@ -1,4 +1,4 @@
-"""Phần mềm báo giá thang Linvol: chọn COD + file giá sếp, bấm Tạo báo giá.
+"""Phần mềm báo giá thang Linvol: tab Báo giá (COD + file giá sếp -> báo giá), tab Lập COD (tạo COD nhiều thang).
 
 Chạy: python app_bao_gia.py   (bản .exe: BaoGiaThang.exe, build bằng build_exe.bat hoặc GitHub Actions)
 """
@@ -46,9 +46,16 @@ def giao_dien():
     cd = json.loads(CAI_DAT.read_text(encoding='utf-8')) if CAI_DAT.exists() else {}
     root = tk.Tk()
     root.title('Báo giá thang Linvol')
-    root.geometry('760x600')
-    f = ttk.Frame(root, padding=12)
-    f.pack(fill='both', expand=True)
+    root.geometry('1280x820')
+    nb = ttk.Notebook(root)
+    nb.pack(fill='both', expand=True)
+    f = ttk.Frame(nb, padding=12)
+    nb.add(f, text='  Báo giá  ')
+    luu_cd = lambda: CAI_DAT.write_text(json.dumps(cd, ensure_ascii=False), encoding='utf-8')
+    tab_cod = ttk.Frame(nb)
+    nb.add(tab_cod, text='  Lập COD  ')
+    import app_lap_cod
+    app_lap_cod.tab_lap_cod(tab_cod, cd, luu_cd)
     f.columnconfigure(1, weight=1)
 
     v = dict(cod=tk.StringVar(value=cd.get('cod', '')), bang_gia=tk.StringVar(value=cd.get('bang_gia', '')),
@@ -111,7 +118,8 @@ def giao_dien():
         if not cfg['cod']:
             xong(False, 'Chọn file COD trước.', None)
             return
-        CAI_DAT.write_text(json.dumps(cfg, ensure_ascii=False), encoding='utf-8')
+        cd.update(cfg)
+        luu_cd()
         b_tao.config(state='disabled', text='Đang tạo…')
         threading.Thread(target=lambda: (res := chay(**cfg), root.after(0, xong, *res)), daemon=True).start()
 

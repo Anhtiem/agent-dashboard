@@ -29,3 +29,11 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 - Mở file exe, chọn COD, chọn file giá sếp, nhập % lợi nhuận, bấm **Tạo báo giá**. File lưu vào `Phuong_An\04_Du_an\<Mã DA>_<Tên>\03_Output`.
 - Không cần cài Python. Lựa chọn lần trước được nhớ lại.
 - Chạy bằng Python: `python app_bao_gia.py`.
+
+## Lập COD (tab thứ 2 của BaoGiaThang.exe)
+
+- COD mẫu: tự lấy bản có số R lớn nhất trong `Phuong_An\02_San_pham\COD_Template\` (R9, R10…). Phòng Kỹ thuật cập nhật mẫu mới thì chỉ cần thả file vào đó rồi bấm **Lấy bản mới nhất**. Không đưa file mẫu lên repo, vì file có bảng giá vốn ẩn.
+- Nhập thông tin dự án một lần. Thêm hoặc nhân bản từng thang, chọn loại thang, cấu hình, mẫu cabin. Các ô xổ xuống lấy đúng danh sách của mẫu. Ảnh cabin, COP, LOP, tay vịn hiện bên phải (thư mục `anh/`).
+- **Xuất file COD**: mở Excel trên máy, chép sheet thang của mẫu cho từng thang (giữ macro, nút, danh sách, khoá ô như khi bấm Apply), xoá sheet trống, lưu `04_Du_an\<Mã DA>_<Tên>\01_Input\YYYYMMDD_COD_<Mã DA>_vN.xlsm`. Kèm file `.json` cùng tên, mở lại bằng **Mở dự án…** để sửa hoặc làm COD tương tự.
+- Cần Microsoft Excel. Nếu macro Apply của mẫu mới khác R9, phần mềm báo để kiểm lại (`cod_lap.APPLY_DA_BIET`).
+- Kiểm tra: `python test_cod_lap.py` (chạy trên Excel giả).
