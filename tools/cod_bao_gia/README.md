@@ -14,7 +14,7 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 | Giá lắp đặt (bảng InstallationCost ẩn trong COD) | |
 | Ảnh cabin/COP/LOP/tay vịn (thư mục `anh/`) | |
 
-- File báo giá lưu **cùng thư mục với file COD**, tên `BG-LINVOL-<dự án>-<ddmmyy>.xlsx`; muốn nơi khác thì thêm `-o "D:\\...\\ten.xlsx"`.
+- File báo giá lưu **cùng thư mục với file COD**, tên `BG-LINVOL-<dự án>-<ddmmyy>.xlsx`; muốn nơi khác thì thêm `-o "D:\BaoGia\ten.xlsx"`.
 - `mau_bao_gia.xlsx`: mẫu (thư, logo, sheet chức năng P/F). Sửa mẫu là sửa mọi báo giá sau.
 - `anh/<MÃ>.png`: ảnh theo mã. Thiếu mã nào thì script báo, tự lưu ảnh đúng tên là xong.
 - Catalogue mới: `python tach_anh_catalog.py catalogue.pdf` (không ghi đè ảnh có sẵn).
