@@ -31,3 +31,8 @@ cb = ghep_gia(lifts, bang)
 assert [e['price'] for e in lifts] == [9, 6, 7, None], lifts
 assert len(cb) == 2 and cb[0].startswith('EL9') and 'X EL5' in cb[1], cb
 print('OK ghep_gia')
+
+import app_bao_gia
+ok, t, out = app_bao_gia.chay('khong_co.xlsm')
+assert not ok and 'không tìm thấy file' in t, t
+print('OK app_bao_gia')

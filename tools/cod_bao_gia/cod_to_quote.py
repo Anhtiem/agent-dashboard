@@ -617,13 +617,19 @@ def doc_bang_gia(path, ma_da):
     """Đọc file giá sếp (cột Date, project no, Project name, Model, Load, Floor, Qty, Price(vnd)),
     lấy các dòng của dự án ma_da ở ngày mới nhất."""
     p = Path(path)
-    if p.suffix.lower() == '.xls':  # openpyxl không đọc .xls: đổi sang .xlsx bằng LibreOffice
-        tmp = Path(tempfile.mkdtemp())
-        subprocess.run(['soffice', '--headless', '--convert-to', 'xlsx', '--outdir', str(tmp), str(p)],
-                       check=True, capture_output=True)
-        p = tmp / (p.stem + '.xlsx')
-    wb = mo_file(p)
-    rows = list(next(w for w in wb.worksheets if w.sheet_state == 'visible').iter_rows(values_only=True))
+    if p.suffix.lower() == '.xls':  # openpyxl không đọc .xls
+        try:
+            import xlrd
+            sh = xlrd.open_workbook(str(p)).sheet_by_index(0)
+            rows = [[v if v != '' else None for v in sh.row_values(i)] for i in range(sh.nrows)]
+        except ImportError:  # không có xlrd: đổi sang .xlsx bằng LibreOffice
+            tmp = Path(tempfile.mkdtemp())
+            subprocess.run(['soffice', '--headless', '--convert-to', 'xlsx', '--outdir', str(tmp), str(p)],
+                           check=True, capture_output=True)
+            p = tmp / (p.stem + '.xlsx')
+    if p.suffix.lower() != '.xls':
+        wb = mo_file(p)
+        rows = list(next(w for w in wb.worksheets if w.sheet_state == 'visible').iter_rows(values_only=True))
     h = [str(x or '').strip().lower() for x in rows[0]]
     c = {k: h.index(k) for k in ('date', 'project no', 'project name', 'model', 'load', 'floor', 'qty', 'price(vnd)')}
     out = []
@@ -636,8 +642,9 @@ def doc_bang_gia(path, ma_da):
                         vat=any('include vat' in str(v).lower() for v in r)))
     if not out:
         return []
-    moi = max(str(x['date']) for x in out)
-    return [x for x in out if str(x['date']) == moi]
+    ngay = lambda x: num(x['date']) if isinstance(num(x['date']), (int, float)) else 0
+    moi = max(map(ngay, out))
+    return [x for x in out if ngay(x) == moi]
 
 
 def ghep_gia(lifts, bang):
@@ -679,7 +686,7 @@ def phuong_an_path(root, cod, ma, ten, today):
     return da / '03_Output' / f'{stem}{n}.xlsx'
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('cod')
     ap.add_argument('-o', '--out', help='Nơi lưu. Mặc định: cùng thư mục với file COD')
@@ -692,7 +699,7 @@ def main():
     ap.add_argument('--template', default=TEMPLATE)
     ap.add_argument('--phuong-an', nargs='?', const=PHUONG_AN, metavar='GOC',
                     help=f'Lưu vào <GOC>\\04_Du_an\\<Mã DA>_<Tên>\\03_Output (mặc định GOC: {PHUONG_AN})')
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     today = dt.date.today()
     raws, tables = read_cod(a.cod)

@@ -1,0 +1,25 @@
+name: Build BaoGiaThang.exe
+on:
+  push:
+    paths: ['tools/cod_bao_gia/**', '.github/workflows/build-exe.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: tools/cod_bao_gia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl pillow xlrd pyinstaller
+      - run: python test_cod_to_quote.py
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" app_bao_gia.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BaoGiaThang
+          path: tools/cod_bao_gia/dist/BaoGiaThang.exe

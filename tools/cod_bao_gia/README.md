@@ -22,3 +22,10 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 - `anh/<MÃ>.png`: ảnh theo mã. Thiếu mã nào thì script báo, tự lưu ảnh đúng tên là xong.
 - Catalogue mới: `python tach_anh_catalog.py catalogue.pdf` (không ghi đè ảnh có sẵn).
 - Kiểm tra: `python test_cod_to_quote.py`
+
+## Phần mềm trên máy (BaoGiaThang.exe)
+
+- Tải `BaoGiaThang.exe` từ GitHub → Actions → "Build BaoGiaThang.exe" → Artifacts. Mỗi lần sửa `tools/cod_bao_gia` sẽ tự build lại.
+- Mở file exe, chọn COD, chọn file giá sếp, nhập % lợi nhuận, bấm **Tạo báo giá**. File lưu vào `Phuong_An\04_Du_an\<Mã DA>_<Tên>\03_Output`.
+- Không cần cài Python. Lựa chọn lần trước được nhớ lại.
+- Chạy bằng Python: `python app_bao_gia.py`.
