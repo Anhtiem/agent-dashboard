@@ -15,6 +15,7 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 | Ảnh cabin/COP/LOP/tay vịn (thư mục `anh/`) | |
 
 - File báo giá lưu **cùng thư mục với file COD**, tên `BG-LINVOL-<dự án>-<ddmmyy>.xlsx`; muốn nơi khác thì thêm `-o "D:\BaoGia\ten.xlsx"`.
+- Thêm `--bang-gia "<file giá sếp>.xls"`: tự lấy giá theo Project No. của COD (ngày mới nhất), ghép theo model + tải + tầng. `--tru-vat 8` nếu giá đã gồm VAT. Quy trình đầy đủ: `.claude/skills/bao-gia-linvol-cod/SKILL.md`.
 - Thêm `--lap-dat-trong`: không tra giá lắp đặt từ COD, ô lắp đặt (vàng) để trống cho nhập tay.
 - Thêm `--phuong-an`: lưu vào `Phuong_An\04_Du_an\<Mã DA>_<Tên>\03_Output\YYYYMMDD_Bao-gia-thang-may_<Mã DA>_vN.xlsx`. Mã DA lấy từ ô Project No. trong COD. Nếu đã có thư mục bắt đầu bằng mã đó thì dùng lại, chưa có thì tạo `01_Input`, `02_Checking`, `03_Output`. COD được chép vào `01_Input`; số `vN` tự tăng nên không ghi đè bản cũ. Thư mục gốc khác thì ghi `--phuong-an "D:\Phuong_An"`.
 - `mau_bao_gia.xlsx`: mẫu (thư, logo, sheet chức năng P/F). Sửa mẫu là sửa mọi báo giá sau.

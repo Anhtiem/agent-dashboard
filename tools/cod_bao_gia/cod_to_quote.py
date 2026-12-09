@@ -5,7 +5,7 @@
 Lấy từ COD: thông tin dự án, danh sách thang, thông số kỹ thuật, giá lắp đặt (bảng InstallationCost).
 Cần nhập tay sau khi xuất (ô VÀNG, sheet "Tính giá"): giá thiết bị Linvol, % lợi nhuận PPP.
 """
-import argparse, datetime as dt, re, shutil, sys
+import argparse, datetime as dt, re, shutil, subprocess, sys, tempfile
 from copy import copy
 from pathlib import Path
 
@@ -598,6 +598,52 @@ def parse_gia(s):
     return {ma_key(m): int(g) for m, g in re.findall(r'\s*([^=]+?)\s*=\s*(\d+)\s*(?:,|$)', s)}
 
 
+def doc_bang_gia(path, ma_da):
+    """Đọc file giá sếp (cột Date, project no, Project name, Model, Load, Floor, Qty, Price(vnd)),
+    lấy các dòng của dự án ma_da ở ngày mới nhất."""
+    p = Path(path)
+    if p.suffix.lower() == '.xls':  # openpyxl không đọc .xls: đổi sang .xlsx bằng LibreOffice
+        tmp = Path(tempfile.mkdtemp())
+        subprocess.run(['soffice', '--headless', '--convert-to', 'xlsx', '--outdir', str(tmp), str(p)],
+                       check=True, capture_output=True)
+        p = tmp / (p.stem + '.xlsx')
+    rows = list(openpyxl.load_workbook(p, data_only=True).active.iter_rows(values_only=True))
+    h = [str(x or '').strip().lower() for x in rows[0]]
+    c = {k: h.index(k) for k in ('date', 'project no', 'project name', 'model', 'load', 'floor', 'qty', 'price(vnd)')}
+    out = []
+    for r in rows[1:]:
+        if str(r[c['project no']] or '').strip().upper() != str(ma_da).strip().upper() or not r[c['price(vnd)']]:
+            continue
+        out.append(dict(date=r[c['date']], ten=str(r[c['project name']]), model=str(r[c['model']]).strip().upper(),
+                        load=int(re.search(r'\d+', str(r[c['load']])).group()), floor=str(r[c['floor']]).strip(), qty=num(r[c['qty']]),
+                        gia=int(r[c['price(vnd)']]),
+                        vat=any('include vat' in str(v).lower() for v in r)))
+    if not out:
+        return []
+    moi = max(str(x['date']) for x in out)
+    return [x for x in out if str(x['date']) == moi]
+
+
+def ghep_gia(lifts, bang):
+    """Gán giá cho từng thang COD theo model + tải + tầng/dừng/cửa; trùng thì ưu tiên dòng có mã thang trong tên.
+    Trả danh sách cảnh báo."""
+    canh_bao, dung = [], set()
+    for e in lifts:
+        ung = [i for i, x in enumerate(bang) if x['model'] == str(e['model']).upper()
+               and x['load'] == int(num(e['load']) or 0) and x['floor'] == str(e['fsd'])]
+        if len({bang[i]['gia'] for i in ung}) > 1:
+            ung = [i for i in ung if any(t and t in ma_key(bang[i]['ten']) for t in ma_key(e['no']).split(','))] or ung
+        if len({bang[i]['gia'] for i in ung}) == 1:
+            e['price'] = bang[ung[0]]['gia']
+            dung.update(ung)
+        else:
+            canh_bao.append(f'{e["no"]} ({e["model"]} {e["load"]}kg {e["fsd"]}): '
+                            + ('không có dòng giá khớp' if not ung else 'nhiều giá khác nhau, nhập tay'))
+    canh_bao += [f'Dòng giá không dùng: {x["ten"]} {x["model"]} {x["load"]}kg {x["floor"]} = {x["gia"]:,}'
+                 for i, x in enumerate(bang) if i not in dung]
+    return canh_bao
+
+
 PHUONG_AN = r'C:\Users\Win\OneDrive\00. Project\Phuong_An'
 
 
@@ -625,6 +671,8 @@ def main():
     ap.add_argument('--gia', default='', help='Giá thiết bị Linvol/thang: "FF1-FF4=541700000,P5=329500000"')
     ap.add_argument('--loi-nhuan', type=float, help='%% lợi nhuận PPP, vd 10')
     ap.add_argument('--lap-dat-trong', action='store_true', help='Không tra giá lắp đặt từ COD, để trống cho nhập tay')
+    ap.add_argument('--bang-gia', help='File giá sếp (.xls/.xlsx): tự lấy giá theo Project No. của COD, ngày mới nhất')
+    ap.add_argument('--tru-vat', type=float, metavar='VAT', help='Giá trong bảng đã gồm VAT: chia (1+VAT/100), vd 8')
     ap.add_argument('--template', default=TEMPLATE)
     ap.add_argument('--phuong-an', nargs='?', const=PHUONG_AN, metavar='GOC',
                     help=f'Lưu vào <GOC>\\04_Du_an\\<Mã DA>_<Tên>\\03_Output (mặc định GOC: {PHUONG_AN})')
@@ -638,6 +686,19 @@ def main():
         e['price'] = gia.pop(ma_key(e['no']), None)
     if gia:
         sys.exit(f'--gia: không có mã thang {", ".join(gia)} trong COD')
+    canh_bao = []
+    if a.bang_gia:
+        bang = doc_bang_gia(a.bang_gia, raws[0].get('Project No.'))
+        if not bang:
+            canh_bao.append(f'Bảng giá không có dự án {raws[0].get("Project No.")}')
+        con = [e for e in lifts if not e['price']]  # --gia (nếu có) được ưu tiên
+        canh_bao += ghep_gia(con, bang)
+        if any(x['vat'] for x in bang) and not a.tru_vat:
+            canh_bao.append('Bảng giá ghi "include VAT" nhưng chưa dùng --tru-vat: giá đang để nguyên')
+    if a.tru_vat:
+        for e in lifts:
+            if e['price']:
+                e['price'] = round(e['price'] / (1 + a.tru_vat / 100))
     for e in lifts:
         e['install'] = None if a.lap_dat_trong else install_cost(tables, e['model'], e['load'], num(e['raw'].get('Stops')) or 0)
     info = dict(project=raws[0].get('Project Name'), address=raws[0].get('Project Address'))
@@ -675,6 +736,8 @@ def main():
         print(f'  - {e["no"]:<10} {e["model"]:<12} {e["load"]}kg  SL {e["qty"]}  thiết bị: {tb}  lắp đặt: {ins}')
     if any(not e['price'] for e in lifts):
         print('VIỆC CÒN LẠI: nhập giá thiết bị Linvol (cột F, sheet "Tính giá") và kiểm tra % lợi nhuận.')
+    for x in canh_bao:
+        print('CẢNH BÁO:', x)
     if missing:
         print('Chưa có ảnh (lưu ảnh vào anh/<MÃ>.png rồi chạy lại):', ', '.join(missing))
     if CHUA_DICH:

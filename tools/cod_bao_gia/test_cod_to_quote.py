@@ -19,3 +19,15 @@ from cod_to_quote import parse_gia
 assert parse_gia('EL1-A=956700000,EL1-C, EL1-D=642200000,EL2=493400000') == {'EL1-A': 956700000, 'EL1-C,EL1-D': 642200000, 'EL2': 493400000}
 assert parse_gia('FF1-FF4=541700000, P5 = 329500000') == {'FF1-FF4': 541700000, 'P5': 329500000}
 print('OK parse_gia')
+
+from cod_to_quote import ghep_gia
+B = lambda ten, m, l, f, g: dict(ten=ten, model=m, load=l, floor=f, gia=g)
+bang = [B('X EL1-A', 'LTHW', 4000, '6/6/6', 9), B('X EL1-A', 'MLVEL-RML', 2000, '7/7/7', 6),
+        B('X EL5', 'MLVEL-RML', 2000, '5/5/5', 5), B('X EL6', 'MLVEL-RML', 2000, '5/5/5', 7)]
+L = lambda no, m, l, f: dict(no=no, model=m, load=l, fsd=f, price=None)
+lifts = [L('EL1-A', 'LTHW', 4000, '6/6/6'), L('EL4-A, EL4-B', 'MLVEL-RML', 2000, '7/7/7'),  # tên sai, khớp theo thông số
+         L('EL6', 'MLVEL-RML', 2000, '5/5/5'), L('EL9', 'LTHX', 1000, '2/2/2')]          # trùng thông số -> theo mã
+cb = ghep_gia(lifts, bang)
+assert [e['price'] for e in lifts] == [9, 6, 7, None], lifts
+assert len(cb) == 2 and cb[0].startswith('EL9') and 'X EL5' in cb[1], cb
+print('OK ghep_gia')
