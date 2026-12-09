@@ -5,7 +5,7 @@
 Lấy từ COD: thông tin dự án, danh sách thang, thông số kỹ thuật, giá lắp đặt (bảng InstallationCost).
 Cần nhập tay sau khi xuất (ô VÀNG, sheet "Tính giá"): giá thiết bị Linvol, % lợi nhuận PPP.
 """
-import argparse, datetime as dt, re, sys
+import argparse, datetime as dt, re, shutil, sys
 from copy import copy
 from pathlib import Path
 
@@ -588,6 +588,25 @@ def lift_info(raw):
                       f'Tầng/Dừng/Cửa 层/站/门 F/S/D: {fsd}'))
 
 
+PHUONG_AN = r'C:\Users\Win\OneDrive\00. Project\Phuong_An'
+
+
+def phuong_an_path(root, cod, ma, ten, today):
+    """Tạo 04_Du_an/<Mã DA>_<Tên>/{01_Input,02_Checking,03_Output}, chép COD vào 01_Input, trả đường dẫn _vN kế tiếp."""
+    da = Path(root) / '04_Du_an' / re.sub(r'[\\/:*?"<>|]', '_', f'{ma or "CHUA-CO-MA"}_{ten}')
+    if ma:  # thư mục dự án đã có (tên có thể khác) thì dùng lại
+        da = next((d for d in sorted(da.parent.glob(f'{ma}_*')) if d.is_dir()), da)
+    for d in ('01_Input', '02_Checking', '03_Output'):
+        (da / d).mkdir(parents=True, exist_ok=True)
+    if not (da / '01_Input' / Path(cod).name).exists():
+        shutil.copy2(cod, da / '01_Input')
+    stem = f'{today:%Y%m%d}_Bao-gia-thang-may_{ma or "CHUA-CO-MA"}_v'
+    n = 1
+    while (da / '03_Output' / f'{stem}{n}.xlsx').exists():
+        n += 1
+    return da / '03_Output' / f'{stem}{n}.xlsx'
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('cod')
@@ -596,6 +615,8 @@ def main():
     ap.add_argument('--gia', default='', help='Giá thiết bị Linvol/thang: "FF1-FF4=541700000,P5=329500000"')
     ap.add_argument('--loi-nhuan', type=float, help='%% lợi nhuận PPP, vd 10')
     ap.add_argument('--template', default=TEMPLATE)
+    ap.add_argument('--phuong-an', nargs='?', const=PHUONG_AN, metavar='GOC',
+                    help=f'Lưu vào <GOC>\\04_Du_an\\<Mã DA>_<Tên>\\03_Output (mặc định GOC: {PHUONG_AN})')
     a = ap.parse_args()
 
     today = dt.date.today()
@@ -629,7 +650,10 @@ def main():
     wb.calculation.fullCalcOnLoad = True
 
     safe = re.sub(r'[\\/:*?"<>|]', '_', str(info['project']))
-    out = Path(a.out) if a.out else Path(a.cod).resolve().parent / f'BG-LINVOL-{safe}-{today:%d%m%y}.xlsx'  # cạnh file COD
+    if a.phuong_an:
+        out = phuong_an_path(a.phuong_an, a.cod, raws[0].get('Project No.'), safe, today)
+    else:
+        out = Path(a.out) if a.out else Path(a.cod).resolve().parent / f'BG-LINVOL-{safe}-{today:%d%m%y}.xlsx'  # cạnh file COD
     wb.save(out)
 
     print(f'Đã tạo: {out.resolve()}')
