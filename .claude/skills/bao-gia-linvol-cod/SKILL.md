@@ -49,6 +49,26 @@ Khi Tiềm bình luận gửi Claude trên trang (ví dụ "chạy hộp việc"
 3. Chạy như các bước ở trên. Đặt đèn agent qua `db_write agents/<dept>__<agent>`: `{state:"lam"|"cho"|"ranh", task, at}`. Chờ Tiềm duyệt thì để "cho".
 4. Xong: ghi `done: true`, thêm `ket_qua` (tóm tắt + tên file) vào việc trong inbox, rồi trả lời dưới bình luận và gửi file.
 
+## Cầu nối thư mục máy Tiềm (app desktop Văn phòng 3D)
+
+Tiềm đã cài Văn phòng 3D thành app Windows và bấm "Bật cầu nối". Từ đó app đang mở sẽ tự làm các việc Claude ghi vào db `jobs`. Kiểm tra app còn sống qua `db_get bridge/may`: trường `at` được cập nhật mỗi phút.
+
+| Việc (`jobs/<id>`, `status:"moi"`) | App làm | Kết quả (`ket_qua`) |
+|---|---|---|
+| `{type:"tim", q:"7341 cod"}` | Tìm file Excel có tên chứa mọi từ trong `q`, trong Phương An, Downloads, Documents, Desktop, OneDrive | `{paths:[...]}` |
+| `{type:"doc", path}` | Trích Excel giống Giao việc, ghi vào `files/<id>` | `{fileId, kind}` |
+| `{type:"luu", path, asset, dirs:[...], mo:true}` | Tải asset (xlsx dạng base64, đuôi `.txt`), ghi vào `path` trong Phương An, tạo các thư mục trong `dirs`, mở file | `{path}` |
+| `{type:"luu", path, from}` | Chép file (ví dụ COD vào `01_Input`) | `{path}` |
+
+`status` chuyển `dang` → `xong` / `loi`. Quy tắc an toàn trong app: chỉ ghi vào thư mục Phương An, không ghi đè file đã có, không chạy lệnh.
+
+Quy trình:
+1. `tim`, rồi `doc` file COD.
+2. `db_get files/<id>` với `as_file`, lấy `data` ra file `.json`, chạy `cod_to_quote.py` ở cloud.
+3. `base64 -w0 out.xlsx > out.txt`, rồi `upload_asset` (tên `.txt`).
+4. `luu` với `path` `<Phuong_An>\04_Du_an\<Mã DA>_<Tên>\03_Output\YYYYMMDD_Bao-gia-thang-may_<Mã DA>_vN.xlsx` và `dirs` gồm `01_Input`, `02_Checking`, `03_Output`.
+5. `luu` với `from` để chép COD vào `01_Input`.
+
 ## Cách script ghép giá
 
 Ghép theo **model + tải + tầng/dừng/cửa**, không theo tên, vì tên trong sổ giá của sếp có thể ghi sai (ví dụ Duy Tân 261201: nhóm EL4 ghi nhầm "EL1-A"). Nếu cùng thông số mà có nhiều giá, chọn dòng có mã thang trong tên. Giá truyền bằng `--gia` được ưu tiên hơn sổ giá.
