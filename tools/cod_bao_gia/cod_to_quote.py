@@ -435,7 +435,7 @@ def build_pricing(wb, lifts, after='R1 List'):
         cell(f'D{r}', e['model'])
         cell(f'E{r}', e['qty'], align=CEN)
         cell(f'F{r}', e.get('price'), NUM, YEL)
-        cell(f'G{r}', e['install'] or 0, NUM, YEL)
+        cell(f'G{r}', e['install'], NUM, YEL)
         cell(f'H{r}', f'=({XH}+{QL})/{qty_total}', NUM, BLU)
         cell(f'I{r}', f'=F{r}+G{r}+H{r}', NUM, BLU, bold=True)
         cell(f'J{r}', f'={PT}', PCT, YEL)
@@ -614,6 +614,7 @@ def main():
     ap.add_argument('--so-bg', help='Số báo giá, mặc định HCM-MD-<ddmmyy>/1')
     ap.add_argument('--gia', default='', help='Giá thiết bị Linvol/thang: "FF1-FF4=541700000,P5=329500000"')
     ap.add_argument('--loi-nhuan', type=float, help='%% lợi nhuận PPP, vd 10')
+    ap.add_argument('--lap-dat-trong', action='store_true', help='Không tra giá lắp đặt từ COD, để trống cho nhập tay')
     ap.add_argument('--template', default=TEMPLATE)
     ap.add_argument('--phuong-an', nargs='?', const=PHUONG_AN, metavar='GOC',
                     help=f'Lưu vào <GOC>\\04_Du_an\\<Mã DA>_<Tên>\\03_Output (mặc định GOC: {PHUONG_AN})')
@@ -628,7 +629,7 @@ def main():
     if gia:
         sys.exit(f'--gia: không có mã thang {", ".join(gia)} trong COD')
     for e in lifts:
-        e['install'] = install_cost(tables, e['model'], e['load'], num(e['raw'].get('Stops')) or 0)
+        e['install'] = None if a.lap_dat_trong else install_cost(tables, e['model'], e['load'], num(e['raw'].get('Stops')) or 0)
     info = dict(project=raws[0].get('Project Name'), address=raws[0].get('Project Address'))
     so_bg = a.so_bg or f'HCM-MD-{today:%d%m%y}/1'
 
@@ -659,7 +660,7 @@ def main():
     print(f'Đã tạo: {out.resolve()}')
     print(f'  {len(lifts)} nhóm thang, {sum(e["qty"] for e in lifts)} thang')
     for e in lifts:
-        ins = f'{e["install"]:,.0f}' if e['install'] else 'KHÔNG TRA ĐƯỢC – nhập tay'
+        ins = f'{e["install"]:,.0f}' if e['install'] else ('để trống – nhập tay' if a.lap_dat_trong else 'KHÔNG TRA ĐƯỢC – nhập tay')
         tb = f'{e["price"]:,.0f}' if e['price'] else 'CHƯA CÓ'
         print(f'  - {e["no"]:<10} {e["model"]:<12} {e["load"]}kg  SL {e["qty"]}  thiết bị: {tb}  lắp đặt: {ins}')
     if any(not e['price'] for e in lifts):
