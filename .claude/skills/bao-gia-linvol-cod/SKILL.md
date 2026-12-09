@@ -37,6 +37,18 @@ Tiềm chỉ gửi file. Claude tự chạy hết, trả file báo giá cuối c
    - Đường dẫn hoặc file.
    - Việc còn lại: nhập giá lắp đặt, các cảnh báo.
 
+## Việc giao từ Văn phòng AI 3D
+
+Artifact "Văn phòng AI 3D", slug `2fb1feb2-8a18-434f-83f1-17c41d1a6da8`. Tiềm giao việc ở khung agent, có thể kéo thả kèm file Excel. Trang tự đọc Excel trong trình duyệt và lưu giá trị ô vào db:
+- `inbox`: mỗi việc có `{to, dept, text, files:[{id,name,kind}], at, done}`.
+- `files/<id>`: `data` là chuỗi JSON `{"sheets":[{name,hidden,rows}]}`. Với COD (`kind: "cod"`) chỉ lưu các sheet CONTRACT ORDERING và InstallationCost.
+
+Khi Tiềm bình luận gửi Claude trên trang (ví dụ "chạy hộp việc"):
+1. `db_query` collection `inbox` với `done == false`.
+2. Với mỗi file đính kèm: `db_get files/<id>`, ghi trường `data` ra `<scratchpad>/<tên>.json`. `cod_to_quote.py` đọc thẳng `.json` thay cho `.xlsm` / `.xls`, kết quả giống hệt đọc file gốc.
+3. Chạy như các bước ở trên. Đặt đèn agent qua `db_write agents/<dept>__<agent>`: `{state:"lam"|"cho"|"ranh", task, at}`. Chờ Tiềm duyệt thì để "cho".
+4. Xong: ghi `done: true`, thêm `ket_qua` (tóm tắt + tên file) vào việc trong inbox, rồi trả lời dưới bình luận và gửi file.
+
 ## Cách script ghép giá
 
 Ghép theo **model + tải + tầng/dừng/cửa**, không theo tên, vì tên trong sổ giá của sếp có thể ghi sai (ví dụ Duy Tân 261201: nhóm EL4 ghi nhầm "EL1-A"). Nếu cùng thông số mà có nhiều giá, chọn dòng có mã thang trong tên. Giá truyền bằng `--gia` được ưu tiên hơn sổ giá.

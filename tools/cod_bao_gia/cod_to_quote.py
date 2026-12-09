@@ -5,7 +5,7 @@
 Lấy từ COD: thông tin dự án, danh sách thang, thông số kỹ thuật, giá lắp đặt (bảng InstallationCost).
 Cần nhập tay sau khi xuất (ô VÀNG, sheet "Tính giá"): giá thiết bị Linvol, % lợi nhuận PPP.
 """
-import argparse, datetime as dt, re, shutil, subprocess, sys, tempfile
+import argparse, datetime as dt, json, re, shutil, subprocess, sys, tempfile
 from copy import copy
 from pathlib import Path
 
@@ -90,8 +90,23 @@ def key(label):
     return re.split(r'\n|  |[一-鿿]', str(label).strip())[0].strip()
 
 
+def mo_file(path):
+    """Mở .xlsx/.xlsm, hoặc .json do Văn phòng 3D trích từ Excel:
+    {"sheets": [{"name", "hidden", "rows": [[giá trị ô, ...], ...]}]}."""
+    if str(path).lower().endswith('.json'):
+        wb = openpyxl.Workbook()
+        wb.remove(wb.active)
+        for sh in json.load(open(path, encoding='utf-8'))['sheets']:
+            ws = wb.create_sheet(sh['name'][:31])
+            ws.sheet_state = 'hidden' if sh.get('hidden') else 'visible'
+            for r in sh['rows']:  # SheetJS giữ \r\n, openpyxl đọc xlsm ra \n
+                ws.append([v.replace('\r\n', '\n') if isinstance(v, str) else v for v in r])
+        return wb
+    return openpyxl.load_workbook(path, data_only=True)
+
+
 def read_cod(path):
-    wb = openpyxl.load_workbook(path, data_only=True)
+    wb = mo_file(path)
     lifts = []
     for ws in wb.worksheets:
         if ws.sheet_state != 'visible' or not str(ws['B1'].value or '').startswith('CONTRACT ORDERING'):
@@ -607,7 +622,8 @@ def doc_bang_gia(path, ma_da):
         subprocess.run(['soffice', '--headless', '--convert-to', 'xlsx', '--outdir', str(tmp), str(p)],
                        check=True, capture_output=True)
         p = tmp / (p.stem + '.xlsx')
-    rows = list(openpyxl.load_workbook(p, data_only=True).active.iter_rows(values_only=True))
+    wb = mo_file(p)
+    rows = list(next(w for w in wb.worksheets if w.sheet_state == 'visible').iter_rows(values_only=True))
     h = [str(x or '').strip().lower() for x in rows[0]]
     c = {k: h.index(k) for k in ('date', 'project no', 'project name', 'model', 'load', 'floor', 'qty', 'price(vnd)')}
     out = []
