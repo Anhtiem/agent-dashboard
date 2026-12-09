@@ -14,3 +14,8 @@ assert install_cost(T, 'MLVEL-RMR', 1700, 4) == 90                    # láº¥y tá
 assert install_cost(T, 'LTHW', 2000, 4) is None
 assert lines('abc', 10) == 1 and lines('a' * 25, 10) == 3 and lines('a\nb', 10) == 2
 print('OK')
+
+from cod_to_quote import parse_gia
+assert parse_gia('EL1-A=956700000,EL1-C, EL1-D=642200000,EL2=493400000') == {'EL1-A': 956700000, 'EL1-C,EL1-D': 642200000, 'EL2': 493400000}
+assert parse_gia('FF1-FF4=541700000, P5 = 329500000') == {'FF1-FF4': 541700000, 'P5': 329500000}
+print('OK parse_gia')

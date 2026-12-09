@@ -588,6 +588,16 @@ def lift_info(raw):
                       f'Tầng/Dừng/Cửa 层/站/门 F/S/D: {fsd}'))
 
 
+def ma_key(ma):
+    return re.sub(r'\s+', '', str(ma)).upper()
+
+
+def parse_gia(s):
+    """'EL1-A=956700000,EL1-C, EL1-D=642200000' -> {'EL1-A': 956700000, 'EL1-C,EL1-D': 642200000}.
+    Mã thang trong COD có thể chứa dấu phẩy, nên chỉ tách tại dấu phẩy đứng sau một con số."""
+    return {ma_key(m): int(g) for m, g in re.findall(r'\s*([^=]+?)\s*=\s*(\d+)\s*(?:,|$)', s)}
+
+
 PHUONG_AN = r'C:\Users\Win\OneDrive\00. Project\Phuong_An'
 
 
@@ -623,9 +633,9 @@ def main():
     today = dt.date.today()
     raws, tables = read_cod(a.cod)
     lifts = [lift_info(r) for r in raws]
-    gia = dict(x.split('=') for x in a.gia.replace(' ', '').split(',') if '=' in x)
+    gia = parse_gia(a.gia)
     for e in lifts:
-        e['price'] = int(gia.pop(str(e['no']), 0)) or None
+        e['price'] = gia.pop(ma_key(e['no']), None)
     if gia:
         sys.exit(f'--gia: không có mã thang {", ".join(gia)} trong COD')
     for e in lifts:
