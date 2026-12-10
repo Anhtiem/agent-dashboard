@@ -261,10 +261,14 @@ def ghi_excel(mau_path, out_path, du_an, thang, excel=None, type_dv=None):
     excel.DisplayAlerts = False
     excel.EnableEvents = False  # tránh Worksheet_Change tự bảo vệ sheet giữa chừng
     excel.AutomationSecurity = 1  # cho phép macro của file này
-    wb = None
+    wb, buoc = None, 'mở Excel'
     try:
+        buoc = 'mở COD mẫu'
         wb = excel.Workbooks.Open(str(Path(mau_path).resolve()), 0)
-        cu = [ws for ws in wb.Worksheets if ws.Visible == -1 and str(ws.Range('B1').Value or '').startswith('CONTRACT ORDERING')]
+        buoc = 'tìm sheet thang'
+        ds = wb.Worksheets  # COM đánh số từ 1: không dùng for ... in (pywin32 gọi Item(0) -> lỗi BADINDEX)
+        tat_ca = [ds.Item(i) for i in range(1, ds.Count + 1)]
+        cu = [ws for ws in tat_ca if ws.Visible == -1 and str(ws.Range('B1').Value or '').startswith('CONTRACT ORDERING')]
         if not cu:
             raise ValueError('COD mẫu không có sheet thang nào (ô B1 = CONTRACT ORDERING DATA)')
         for i, ws in enumerate(cu):  # đổi tên trước để tên mới không trùng
@@ -272,6 +276,7 @@ def ghi_excel(mau_path, out_path, du_an, thang, excel=None, type_dv=None):
             ws.Name = f'zz_cu_{i}'
         base, sau, ten_da_co = cu[0], cu[-1], []
         for t in thang:
+            buoc = f'tạo sheet thang {t["ten"]}'
             base.Copy(None, sau)
             ws = wb.Worksheets(sau.Index + 1)
             sau = ws
@@ -301,6 +306,7 @@ def ghi_excel(mau_path, out_path, du_an, thang, excel=None, type_dv=None):
                 if gia_tri['D21'] in ('Concrete', 'Concrete at floor and middle beam', 'Steel'):
                     ws.Range('D23:D24').Value = ''  # như Worksheet_Change của mẫu
             ws.Protect(MAT_KHAU, False, True, True, False, True, True, False, True, True)
+        buoc = 'xoá sheet thang cũ và lưu file'
         for ws in cu:
             ws.Delete()
         try:
@@ -310,6 +316,8 @@ def ghi_excel(mau_path, out_path, du_an, thang, excel=None, type_dv=None):
         wb.Worksheets(1).Activate()
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         wb.SaveAs(str(Path(out_path).resolve()), 52)  # xlOpenXMLWorkbookMacroEnabled
+    except Exception as e:
+        raise RuntimeError(f'Lỗi khi {buoc}: {e}') from e
     finally:
         if wb is not None:
             wb.Close(False)

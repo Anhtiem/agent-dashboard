@@ -61,10 +61,19 @@ class Wb:
     def Worksheets(self):
         wb = self
 
-        class L(list):
+        class L:  # như COM: không lặp trực tiếp được, chỉ Count/Item(1..n)
+            Count = len(wb.sheets)
+
+            def __iter__(self):
+                raise TypeError('COM collection: dùng Item(i)')
+
+            def Item(self, i):
+                assert i >= 1
+                return wb.sheets[i - 1]
+
             def __call__(self, k):
                 return wb.sheets[k - 1] if isinstance(k, int) else next(s for s in wb.sheets if s.Name == k)
-        return L(self.sheets)
+        return L()
 
     def SaveAs(self, p, fmt):
         self.saved = (p, fmt)
