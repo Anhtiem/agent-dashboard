@@ -39,6 +39,11 @@ Mỗi Agent có 3 trạng thái:
 - ⏸️ **Đang Làm** - Đang xử lý
 - ✅ **Hoàn Thành** - Đã xong
 
+### 📦 Quy trình có sẵn: COD → Báo giá
+- Nhấn **📦 Nạp quy trình COD → Báo giá** để tạo 6 Agent: Đọc COD → Tra giá lắp đặt → Tính giá & lợi nhuận PPP → Thông số kỹ thuật → Ảnh catalogue → Xuất báo giá
+- Nhấn **▶ Chạy quy trình** để chạy lần lượt từng Agent trên sơ đồ 3D
+- Công cụ thật nằm ở `tools/cod_bao_gia/` (xem README trong đó)
+
 ### 5️⃣ Xóa Agent
 - Nhấn nút **🗑️ Xóa** nếu không cần Agent nào đó
 

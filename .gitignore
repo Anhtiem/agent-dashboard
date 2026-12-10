@@ -1,0 +1,5 @@
+__pycache__/
+output/
+*.xlsm
+*.xls
+COD_Template*
