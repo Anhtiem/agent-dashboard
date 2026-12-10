@@ -41,3 +41,13 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 - **Xuất file COD**: mở Excel trên máy, chép sheet thang của mẫu cho từng thang (giữ macro, nút, danh sách, khoá ô như khi bấm Apply), xoá sheet trống, lưu `04_Du_an\<Mã DA>_<Tên>\01_Input\YYYYMMDD_COD_<Mã DA>_vN.xlsm`. Kèm file `.json` cùng tên, mở lại bằng **Mở dự án…** để sửa hoặc làm COD tương tự.
 - Cần Microsoft Excel. Nếu macro Apply của mẫu mới khác R9, phần mềm báo để kiểm lại (`cod_lap.APPLY_DA_BIET`).
 - Kiểm tra: `python test_cod_lap.py` (chạy trên Excel giả).
+
+### Gợi ý thông số theo catalogue Midea (tab Lập COD)
+
+- Khung **Gợi ý theo catalogue Midea** ở đầu form mỗi thang. Chọn loại thang, phòng máy, đối trọng, tải trọng, tốc độ (càng nhiều càng thu hẹp), chọn phương án, bấm **Áp dụng**: điền cabin (rộng × sâu × cao), cửa (kiểu, rộng × cao), hố thang (rộng × sâu), OH, pit, ký hiệu thang.
+- Tiêu chuẩn EN 81-1 thì lấy OH/pit cột EN 81-1 nếu catalogue có.
+- Mọi ô vẫn sửa tay được. Kích thước hố, OH, pit nhập nhỏ hơn catalogue thì hiện cảnh báo đỏ.
+- Số tầng = số điểm dừng = số cửa: nhập một ô, hai ô kia tự theo (trừ ô đã nhập số khác).
+- Dữ liệu: `thong_so_midea.csv` (229 dòng: MLVEL-RML, MLVEL-RMR đối trọng hông/sau, LTHX, LTHW, LTC, HOMI cabin/quan sát). Nguồn: Catalogue Midea Linvol 251215 (Planning Data) và Catalogue LINVOL V8 2025.
+- Thang chữa cháy dùng bảng thang khách. Thang quan sát MLVEL và thang ô tô: catalogue chưa có bảng, nhập tay.
+- Cập nhật: chép `thong_so_midea.csv` vào `Phuong_An\02_San_pham\`, sửa bằng Excel (giữ tên cột). Phần mềm ưu tiên file này.

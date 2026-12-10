@@ -3,6 +3,7 @@ import os, re, threading, traceback
 from pathlib import Path
 
 import cod_lap as C
+import goi_y as G
 from cod_to_quote import ANH_MAY, PHUONG_AN, anh
 
 DAU = {'B2', 'B9', 'B10', 'D8', 'D26'}  # các ô nằm ở phần đầu của thang, không lặp trong form
@@ -206,7 +207,53 @@ def tab_lap_cod(parent, cd, luu_cd):
         v_ch.set(t['cau_hinh'])
         cb_cab['values'] = C.mau_cabin(st['mau'], t['loai'])
         v_cab.set(t['v'].get('D26') or '')
-        muc, r = None, 0
+        # --- gợi ý theo catalogue Midea: chọn 1 dòng rồi Áp dụng; vẫn sửa tay được mọi ô ---
+        vars_, chon = {}, {fd['addr']: fd['chon'] for fd in st['mau']['truong'][t['loai']]}
+        gy = ttk.LabelFrame(form, text='Gợi ý theo catalogue Midea: chọn phương án rồi Áp dụng (vẫn sửa tay được)', padding=4)
+        gy.grid(row=0, column=0, columnspan=2, sticky='we', pady=(0, 6))
+        v_gy = tk.StringVar()
+        cb_gy = ttk.Combobox(gy, textvariable=v_gy, state='readonly', width=62)
+        cb_gy.grid(row=0, column=1, sticky='w')
+        lb_gy = ttk.Label(gy, text='', foreground='#C00000', wraplength=520, justify='left')
+        lb_gy.grid(row=1, column=0, columnspan=2, sticky='w')
+        gy_ds = []
+        bang = G.doc()
+
+        def lam_moi_gy(*_):
+            ds, note = G.loc(bang, t['loai'], t['v'])
+            gy_ds[:] = ds
+            cb_gy['values'] = [G.nhan(r, t['v']) for r in ds]
+            if v_gy.get() not in cb_gy['values']:
+                v_gy.set(cb_gy['values'][0] if ds else '')
+            canh = G.kiem_tra(ds[0], t['v']) if len(ds) == 1 else []
+            lb_gy.config(text='\n'.join(note + [f'{len(ds)} phương án, chọn thêm tải trọng/tốc độ/đối trọng để thu hẹp.'
+                                                 if len(ds) > 1 else ''] + canh).strip())
+
+        def ap_gy():
+            if v_gy.get() in cb_gy['values']:
+                r = gy_ds[list(cb_gy['values']).index(v_gy.get())]
+                for a, x in G.gia_tri(r, t['v'], chon).items():
+                    if a in vars_:
+                        vars_[a].set(x)
+                lam_moi_gy()
+
+        ttk.Button(gy, text='Áp dụng', command=ap_gy).grid(row=0, column=0, padx=(0, 4))
+        truoc = {a: t['v'].get(a) for a in G.TANG}
+        dong_bo = [False]
+
+        def doi_o(a):
+            if a in G.TANG and not dong_bo[0]:
+                dong_bo[0] = True
+                for b, x in G.dong_bo_tang(t['v'], a, truoc[a]).items():
+                    if b in vars_:
+                        vars_[b].set(x)
+                        truoc[b] = x
+                truoc[a] = t['v'].get(a)
+                dong_bo[0] = False
+            if a in ('D9', 'B11', 'B12', 'B13', 'B14', 'D13', 'D18', 'B20', 'B21', 'B22', 'B23'):
+                lam_moi_gy()
+
+        muc, r = None, 1
         for fd in st['mau']['truong'][t['loai']]:
             a = fd['addr']
             if a in DAU or a in C.DU_AN:
@@ -227,7 +274,9 @@ def tab_lap_cod(parent, cd, luu_cd):
                 var.set('(công thức Excel tự tính)')
             w.grid(row=r, column=1, sticky='w', pady=1)
             if not fd['cong_thuc']:
-                var.trace_add('write', lambda *_, a=a, var=var, n=fd['nhan']: (t['v'].__setitem__(a, var.get()), xem_anh(var.get(), n)))
+                vars_[a] = var
+                var.trace_add('write', lambda *_, a=a, var=var, n=fd['nhan']: (
+                    t['v'].__setitem__(a, var.get()), xem_anh(var.get(), n), doi_o(a)))
             w.bind('<FocusIn>', lambda e, var=var, n=fd['nhan']: xem_anh(var.get(), n))
             r += 1
         ttk.Label(form, text='GHI CHÚ (mỗi dòng 1 ô, tối đa 10)', font=('Segoe UI', 10, 'bold')).grid(
@@ -236,6 +285,7 @@ def tab_lap_cod(parent, cd, luu_cd):
         gc.insert('1.0', '\n'.join(t.get('ghi_chu', [])))
         gc.grid(row=r + 1, column=0, columnspan=2, sticky='w')
         gc.bind('<KeyRelease>', lambda e: t.__setitem__('ghi_chu', [x for x in gc.get('1.0', 'end').split('\n') if x.strip()]))
+        lam_moi_gy()
         xem_anh(t['v'].get('D26'), 'Mẫu cabin')
         cv.yview_moveto(0)
         dang_ve[0] = False

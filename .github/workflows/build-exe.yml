@@ -24,10 +24,13 @@ jobs:
       - run: python test_tach_anh.py
         env:
           PYTHONIOENCODING: utf-8
+      - run: python goi_y.py
+        env:
+          PYTHONIOENCODING: utf-8
       - run: python app_bao_gia.py
         env:
           BAOGIA_THU: '1'
-      - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" --hidden-import app_lap_cod --hidden-import tach_anh_catalog --hidden-import win32com.client --collect-all rapidocr_onnxruntime app_bao_gia.py
+      - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" --add-data "thong_so_midea.csv;." --hidden-import app_lap_cod --hidden-import tach_anh_catalog --hidden-import goi_y --hidden-import win32com.client --collect-all rapidocr_onnxruntime app_bao_gia.py
       - uses: actions/upload-artifact@v4
         with:
           name: BaoGiaThang
