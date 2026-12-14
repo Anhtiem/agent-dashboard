@@ -203,7 +203,9 @@ function veForm() {
     <div><label for="h_loai">Loại thang</label>${sel('h_loai', m.loai, x.loai)}</div>
     <div><label for="h_ch">Cấu hình</label>${sel('h_ch', m.cau_hinh, x.cau_hinh)}</div>
     <div><label for="h_cab">Mẫu cabin</label>${sel('h_cab', COD.mauCabin(m, x.loai), x.v.D26)}</div></div>
-    <div id="gy"><label for="gy_ds" style="margin:0;color:inherit;font-weight:600">Gợi ý theo catalogue Midea: chọn phương án rồi Áp dụng (vẫn sửa tay được)</label>
+    <div id="gy"><b>Gợi ý theo catalogue Midea: trả lời 5 câu cơ bản, phần còn lại tự điền (vẫn sửa tay được)</b>
+    <div class="luoi" id="gy_hoi"></div>
+    <label for="gy_ds" style="color:inherit">Phương án catalogue (chọn khác rồi bấm Áp dụng)</label>
     <div class="hang" style="margin:6px 0 0"><select id="gy_ds" style="flex:1 1 300px"></select><button id="gy_ap">Áp dụng</button></div><div id="gy_tb"></div></div>`;
   let muc = null, nhom = [];
   const dong = () => { if (nhom.length) h += `<div class="luoi">${nhom.join('')}</div>`; nhom = []; };
@@ -216,8 +218,25 @@ function veForm() {
   h += `<h3>Ghi chú</h3><label for="o_gc">Mỗi dòng 1 ô (A70…A79), tối đa 10 dòng</label><textarea id="o_gc" rows="5">${esc((x.ghi_chu || []).join('\n'))}</textarea>`;
   F.innerHTML = h;
   st.truoc = Object.fromEntries(GY.TANG.map(a => [a, x.v[a]]));
-  lamMoiGy();
+  lamMoiGy(); veHoi();
   xemAnh(x.v.D26, 'Mẫu cabin');
+}
+
+// 5 câu hỏi cơ bản: loại thang, phòng máy, tải trọng, tốc độ, số điểm dừng. Lựa chọn lấy từ catalogue.
+function veHoi() {
+  const x = t(), el = $('gy_hoi'); if (!el) return;
+  const so = (a, b) => parseFloat(a) - parseFloat(b), uniq = a => [...new Set(a)].filter(Boolean);
+  const chonO = a => ((st.mau.truong[x.loai].find(f => f.addr === a) || {}).chon || []).map(String);
+  let tai = uniq(GY.loc(st.bang, x.loai, {B11: x.v.B11})[0].map(r => r.tai)).sort(so);
+  let toc = uniq(GY.loc(st.bang, x.loai, {B11: x.v.B11, B13: x.v.B13})[0].flatMap(r => r.toc_do.split(';'))).sort(so);
+  if (!tai.length) tai = chonO('B13');
+  if (!toc.length) toc = chonO('B14');
+  const sel = (a, nhan, ds) => { const v = String(x.v[a] ?? ''); if (v && !ds.includes(v)) ds = [v, ...ds];
+    return `<div><label for="q_${a}">${nhan}</label><select id="q_${a}" data-q="${a}"><option value=""></option>${ds.map(c => `<option${c === v ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`; };
+  el.innerHTML = `<div><label for="q_loai">1. Loại thang</label><select id="q_loai">${st.mau.loai.map(c => `<option${c === x.loai ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` +
+    sel('B11', '2. Phòng máy', chonO('B11').length ? chonO('B11') : ['Machine Room', 'Machine Roomless']) +
+    sel('B13', '3. Tải trọng (kg)', tai) + sel('B14', '4. Tốc độ (m/s)', toc) +
+    `<div><label for="q_D11">5. Số điểm dừng (= số tầng = số cửa)</label><input id="q_D11" data-q="D11" inputmode="numeric" value="${esc(x.v.D11 ?? '')}"></div>`;
 }
 
 function lamMoiGy() {
@@ -241,8 +260,15 @@ function datGT(a, v) {
 
 $('form').addEventListener('change', e => {
   const x = t(), id = e.target.id;
+  if (id === 'q_loai') { $('h_loai').value = e.target.value; $('h_loai').dispatchEvent(new Event('change', {bubbles: true})); return; }
+  if (e.target.dataset.q) {
+    const a = e.target.dataset.q, v = e.target.value.trim();
+    datGT(a, v); suaO(a, v);
+    if (a !== 'D11' && st.gy.length) apGy(0, false);
+    veHoi(); return;
+  }
   if (id === 'h_loai') {
-    const n = COD.thangMoi(st.mau, e.target.value, x.cau_hinh, null, x.ten); n.v.D8 = x.v.D8;
+    const n = COD.thangMoi(st.mau, e.target.value, x.cau_hinh, null, x.ten); for (const k of ['D8', 'D10', 'D11', 'D12']) n.v[k] = x.v[k];
     st.thang[st.cur] = n; luuNhap(); veDs(); veForm();
   } else if (id === 'h_ch') { x.cau_hinh = x.v.B2 = e.target.value; luuNhap(); veForm(); }
   else if (id === 'h_cab') { COD.apCabin(st.mau, x, e.target.value); luuNhap(); veForm(); }
@@ -258,6 +284,7 @@ $('form').addEventListener('input', e => {
   if (id === 'h_ten') { x.ten = x.v.B9 = e.target.value.trim(); $('h_tieu').textContent = 'Thang ' + x.ten; luuNhap(); veDs(); }
   else if (id === 'h_sl') { x.v.D8 = e.target.value.trim(); luuNhap(); veDs(); }
   else if (id === 'o_gc') { x.ghi_chu = e.target.value.split('\n').filter(s => s.trim()).slice(0, 10); luuNhap(); }
+  else if (id === 'q_D11') { datGT('D11', e.target.value.trim()); suaO('D11', e.target.value.trim()); }
   else if (e.target.tagName === 'INPUT' && e.target.dataset.a) suaO(e.target.dataset.a, e.target.value);
 });
 function suaO(a, v) {
@@ -267,6 +294,7 @@ function suaO(a, v) {
     st.truoc[a] = v;
   }
   if (['D9', 'B11', 'B12', 'B13', 'B14', 'D13', 'D18', 'B20', 'B21', 'B22', 'B23'].includes(a)) lamMoiGy();
+  if (['B11', 'B13', 'B14', 'D10', 'D11', 'D12'].includes(a) && document.activeElement?.dataset.q !== 'D11') veHoi();
   luuNhap();
 }
 $('form').addEventListener('focusin', e => {
@@ -415,7 +443,7 @@ $('bg_tai').onclick = async () => {
 
 // ---------- khởi động ----------
 veDs();
-fetch('thong_so_midea.csv').then(r => r.ok ? r.text() : '').then(s => { st.bang = s ? GY.csv(s) : []; if (t()) lamMoiGy(); }).catch(() => {});
+fetch('thong_so_midea.csv').then(r => r.ok ? r.text() : '').then(s => { st.bang = s ? GY.csv(s) : []; if (t()) { lamMoiGy(); veHoi(); } }).catch(() => {});
 idb(s => s.get('mau')).then(m => m && napMau(m.buf, m.ten, true)).catch(() => {});
 if (window.claude) claude.use('downloads').then(d => { dl = d; }).catch(() => {});
 }
