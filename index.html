@@ -293,6 +293,58 @@
             opacity: 0.9;
         }
 
+
+        /* Sơ đồ quy trình 3D */
+        .workflow-container {
+            perspective: 1100px;
+            padding: 20px 0;
+        }
+
+        .workflow-step {
+            transform: rotateX(20deg) rotateY(-14deg);
+            transform-style: preserve-3d;
+            box-shadow: 10px 14px 0 rgba(60, 40, 120, 0.35), 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.4s, box-shadow 0.4s, background 0.4s;
+        }
+
+        .workflow-step:hover {
+            transform: rotateX(0) rotateY(0) translateZ(40px) scale(1.06);
+            box-shadow: 0 20px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .workflow-step.active {
+            animation: pulse3d 1s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse3d {
+            to { transform: rotateX(0) rotateY(0) translateZ(60px) scale(1.1); }
+        }
+
+        .arrow {
+            color: #667eea;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar .btn-add {
+            margin-bottom: 0;
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .btn-run {
+            background: #4caf50;
+        }
+
+        .btn-run:hover {
+            background: #45a049;
+        }
+
         @media (max-width: 768px) {
             .workflow-container {
                 flex-direction: column;
@@ -348,7 +400,11 @@
         </div>
 
         <!-- Add New Agent Button -->
-        <button class="btn btn-add" onclick="addNewAgent()">+ Thêm Agent Mới</button>
+        <div class="toolbar">
+            <button class="btn btn-add" onclick="addNewAgent()">+ Thêm Agent Mới</button>
+            <button class="btn btn-add" onclick="loadCodWorkflow()">📦 Nạp quy trình COD → Báo giá</button>
+            <button class="btn btn-add btn-run" onclick="runWorkflow()">▶ Chạy quy trình</button>
+        </div>
 
         <!-- Agents Grid -->
         <div class="agents-grid" id="agentsContainer"></div>
@@ -507,6 +563,61 @@
             document.getElementById('completedCount').textContent = agents.filter(a => a.status === 'completed').length;
             document.getElementById('activeCount').textContent = agents.filter(a => a.status === 'active').length;
             document.getElementById('pendingCount').textContent = agents.filter(a => a.status === 'pending').length;
+        }
+
+
+        // Quy trình COD Linvol -> Báo giá Midea (tools/cod_bao_gia/cod_to_quote.py)
+        const COD_WORKFLOW = [
+            ['📥', 'Đọc file COD',
+             'Đọc file COD Linvol (.xlsm): thông tin dự án và từng loại thang',
+             'File COD .xlsm (mỗi sheet có ô B1 = "CONTRACT ORDERING DATA" là 1 loại thang)',
+             '1. Lấy tên dự án, địa chỉ\n2. Lấy mã thang, model, tải trọng, tốc độ, số tầng/dừng/cửa, số lượng\n3. Lấy toàn bộ thông số cabin, cửa, COP/LOP, chức năng tùy chọn',
+             'Danh sách thang + thông số'],
+            ['💰', 'Tra giá lắp đặt',
+             'Tự tra giá lắp đặt theo model, tải trọng, số điểm dừng',
+             'Bảng InstallationCost (sheet ẩn trong COD)',
+             '1. Tìm dòng đúng model + tải trọng\n2. Lấy giá theo số tầng (≤3, ≤5, >5)\n3. Cộng thêm giá mỗi điểm dừng trên 5',
+             'Giá lắp đặt / thang (có thể gõ đè bằng giá bên thứ 3)'],
+            ['🧮', 'Tính giá & lợi nhuận PPP',
+             'Lập sheet "Tính giá" nội bộ: giá vốn, giá chào, lợi nhuận nhà phân phối',
+             'Giá thiết bị Linvol (--gia), % lợi nhuận PPP (--loi-nhuan), chi phí xuống hàng + quản lý',
+             '1. Giá vốn = thiết bị + lắp đặt + chi phí khác\n2. Giá chào = vốn × (1 + % lợi nhuận)\n3. Tổng hợp theo Thiết bị / Lắp đặt / Chi phí khác, VAT',
+             'Sheet "Tính giá" + đơn giá chuyển sang R1 List'],
+            ['📐', 'Thông số kỹ thuật',
+             'Dựng sheet Technical tiếng Việt / Trung / Anh',
+             'Thông số từ COD',
+             '1. Dịch giá trị COD (STS-HL → Thép Inox sọc nhuyễn...)\n2. Bỏ dòng trống ở mọi thang\n3. Chỉ liệt kê chức năng tùy chọn có chọn',
+             'Sheet Technical'],
+            ['🖼️', 'Ảnh catalogue',
+             'Ghép ảnh cabin, COP, LOP, tay vịn, sàn theo mã',
+             'Thư mục tools/cod_bao_gia/anh/<MÃ>.png (cắt từ catalogue Linvol 2025)',
+             '1. Lấy mã cabin/COP/LOP/tay vịn của từng thang\n2. Chèn ảnh, tự ngắt trang\n3. Báo mã chưa có ảnh',
+             'Sheet ẢNH'],
+            ['📄', 'Xuất báo giá',
+             'Xuất file báo giá hoàn chỉnh theo mẫu Midea',
+             'Lệnh: python tools/cod_bao_gia/cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,..." --loi-nhuan 10',
+             '1. Điền thư chào giá (số BG, ngày, dự án)\n2. R1 List, Tính giá, Technical, P/F, ẢNH\n3. In danh sách việc còn lại',
+             'File BG-LINVOL-<dự án>-<ngày>.xlsx'],
+        ];
+
+        function loadCodWorkflow() {
+            if (loadAgents().length && !confirm('Thay toàn bộ Agent hiện tại bằng quy trình COD → Báo giá?')) return;
+            saveAgents(COD_WORKFLOW.map(([icon, name, description, input, process, output], i) => ({
+                id: Date.now() + i, order: i + 1, name, description, input, process, output,
+                status: 'pending', icon
+            })));
+        }
+
+        // Chạy lần lượt từng Agent: Chưa Làm -> Đang Làm -> Hoàn Thành
+        async function runWorkflow() {
+            const agents = loadAgents();
+            agents.forEach(a => a.status = 'pending');
+            saveAgents(agents);
+            for (const a of agents) {
+                a.status = 'active'; saveAgents(agents);
+                await new Promise(r => setTimeout(r, 1200));
+                a.status = 'completed'; saveAgents(agents);
+            }
         }
 
         // Initialize

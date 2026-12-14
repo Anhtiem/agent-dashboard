@@ -1,0 +1,44 @@
+name: Build BaoGiaThang.exe
+on:
+  push:
+    paths: ['tools/cod_bao_gia/**', '.github/workflows/build-exe.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: tools/cod_bao_gia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl pillow xlrd pyinstaller pywin32 oletools pymupdf rapidocr_onnxruntime
+      - run: python test_cod_to_quote.py
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: python test_cod_lap.py
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: python test_tach_anh.py
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: python goi_y.py
+        env:
+          PYTHONIOENCODING: utf-8
+      - run: python app_bao_gia.py
+        env:
+          BAOGIA_THU: '1'
+      - run: pyinstaller --noconfirm --onefile --windowed --name BaoGiaThang --add-data "mau_bao_gia.xlsx;." --add-data "anh;anh" --add-data "thong_so_midea.csv;." --hidden-import app_lap_cod --hidden-import tach_anh_catalog --hidden-import goi_y --hidden-import win32com.client --hidden-import pythoncom --hidden-import pywintypes --hidden-import win32timezone --collect-all rapidocr_onnxruntime app_bao_gia.py
+      - name: Kiểm tra exe gọi được COM
+        shell: pwsh
+        run: |
+          $env:BAOGIA_KIEMTRA = "$PWD\kiemtra.txt"
+          Start-Process -FilePath dist\BaoGiaThang.exe -Wait
+          Get-Content kiemtra.txt
+          if (-not (Select-String -Path kiemtra.txt -Pattern 'COM: OK' -Quiet)) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BaoGiaThang
+          path: tools/cod_bao_gia/dist/BaoGiaThang.exe
