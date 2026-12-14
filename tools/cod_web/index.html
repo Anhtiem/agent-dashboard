@@ -190,7 +190,7 @@ function oNhap(f, x) {
     if (cur && !ds.includes(cur)) ds.unshift(cur);
     w = `<select id="${id}" data-a="${a}"${khoa ? ' disabled' : ''}><option value=""></option>${ds.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
   } else w = `<input id="${id}" data-a="${a}" value="${esc(val)}"${khoa ? ' disabled' : ''}>`;
-  return `<div><label for="${id}" title="${esc(f.en)} (${a})">${esc(f.nhan)}</label>${w}</div>`;
+  return `<div><label for="${id}" title="${esc(f.en)} (${a})">${esc(f.nhan)}</label>${w}<small id="m_${a}"></small></div>`;
 }
 
 function veForm() {
@@ -239,12 +239,19 @@ function veHoi() {
     `<div><label for="q_D11">5. Số điểm dừng (= số tầng = số cửa)</label><input id="q_D11" data-q="D11" inputmode="numeric" value="${esc(x.v.D11 ?? '')}"></div>`;
 }
 
-function lamMoiGy() {
+function lamMoiGy(chon) {
   const x = t(), [ds, note] = GY.loc(st.bang, x.loai, x.v);
   st.gy = ds;
   $('gy_ds').innerHTML = ds.map((r, i) => `<option value="${i}">${esc(GY.nhan(r, x.v))}</option>`).join('');
   $('gy_ap').disabled = !ds.length;
+  if (chon != null && ds[chon]) $('gy_ds').value = chon;
   const canh = ds.length === 1 ? GY.kiemTra(ds[0], x.v) : [];
+  // dưới mỗi ô kích thước: giá trị catalogue (tối thiểu với hố, OH, pit) của phương án đang chọn
+  const r = ds[+($('gy_ds').value || 0)] || ds[0], g = r ? GY.giaTri(r, x.v) : {};
+  const TOI_THIEU = ['B20', 'B21', 'B22', 'B23'];
+  for (const a of KICH) { const m = $('m_' + a); if (m) m.textContent = g[a] ? `${TOI_THIEU.includes(a) ? 'Tối thiểu' : 'Catalogue'}: ${g[a]}` : ''; }
+  const mr = $('m_D22');
+  if (mr) mr.textContent = x.v.B11 === 'Machine Room' ? 'Catalogue không ghi chiều cao phòng máy (chỉ ghi phòng máy rộng = rộng hố, sâu = sâu hố): nhập theo bản vẽ.' : '';
   if (ds.length > 1) note.push(`${ds.length} phương án, chọn thêm tải trọng/tốc độ/đối trọng để thu hẹp.`);
   $('gy_tb').innerHTML = note.map(s => `<p>${esc(s)}</p>`).join('') + canh.map(s => `<p class="canh">${esc(s)}</p>`).join('');
 }
@@ -272,7 +279,7 @@ $('form').addEventListener('change', e => {
     st.thang[st.cur] = n; luuNhap(); veDs(); veForm();
   } else if (id === 'h_ch') { x.cau_hinh = x.v.B2 = e.target.value; luuNhap(); veForm(); }
   else if (id === 'h_cab') { COD.apCabin(st.mau, x, e.target.value); luuNhap(); veForm(); }
-  else if (id === 'gy_ds') { /* chỉ chọn */ }
+  else if (id === 'gy_ds') lamMoiGy(+e.target.value);
   else if (e.target.dataset.a) {
     const a = e.target.dataset.a;
     suaO(a, e.target.value);
@@ -303,13 +310,13 @@ $('form').addEventListener('focusin', e => {
   if (el.dataset && el.dataset.a) xemAnh(el.value, el.closest('div').querySelector('label').textContent);
 });
 // Đổi tải trọng/tốc độ/đối trọng…: tự lấy kích thước cabin, cửa, hố, OH, pit theo phương án gợi ý đầu tiên
-const KICH = ['B18', 'B20', 'B21', 'B22', 'B23', 'B26', 'B27', 'B28', 'B29', 'B30'];
+var KICH = ['B18', 'B20', 'B21', 'B22', 'B23', 'B26', 'B27', 'B28', 'B29', 'B30'];
 function apGy(i, chiKich) {
   const x = t(), r = st.gy[i], n = st.gy.length;
   if (!r) return;
   const chon = Object.fromEntries(st.mau.truong[x.loai].map(f => [f.addr, f.chon]));
   for (const [a, v] of Object.entries(GY.giaTri(r, x.v, chon))) if (!chiKich || KICH.includes(a)) datGT(a, v);
-  luuNhap(); lamMoiGy(); $('gy_ds').value = i;
+  luuNhap(); lamMoiGy(i);
   tb(chiKich ? `Đã cập nhật kích thước theo catalogue: ${GY.nhan(r, x.v)}` + (n > 1 ? ` (có ${n} phương án, đổi trong ô gợi ý rồi bấm Áp dụng)` : '')
     : 'Đã áp dụng gợi ý catalogue. Kiểm lại trước khi xuất.');
 }
