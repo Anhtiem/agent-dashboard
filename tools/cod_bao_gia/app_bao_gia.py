@@ -132,4 +132,8 @@ def giao_dien():
 
 
 if __name__ == '__main__':
-    giao_dien()
+    if os.environ.get('BAOGIA_KIEMTRA'):
+        import cod_lap
+        Path(os.environ['BAOGIA_KIEMTRA']).write_text(cod_lap.kiem_tra_excel(), encoding='utf-8')
+    else:
+        giao_dien()

@@ -249,6 +249,26 @@ def gia_tri_excel(val):
     return val
 
 
+def kiem_tra_excel():
+    """Kiểm tra máy gọi được COM và mở được Excel không. Trả chuỗi kết quả (để hiện cho anh / CI đọc)."""
+    import traceback
+    dong = []
+    try:
+        import pythoncom, win32com.client
+        pythoncom.CoInitialize()
+        win32com.client.Dispatch('Scripting.Dictionary')
+        dong.append('COM: OK')
+        try:
+            xl = win32com.client.DispatchEx('Excel.Application')
+            dong.append(f'Excel: OK (phiên bản {xl.Version})')
+            xl.Quit()
+        except Exception as e:
+            dong.append(f'Excel: KHÔNG MỞ ĐƯỢC qua COM: {e}')
+    except Exception:
+        dong.append('COM: LỖI\n' + traceback.format_exc())
+    return '\n'.join(dong)
+
+
 def ghi_excel(mau_path, out_path, du_an, thang, excel=None, type_dv=None):
     """Mở COD mẫu bằng Excel, chép sheet thang cho từng thang, điền dữ liệu, xoá sheet thang cũ, lưu .xlsm.
     excel: đối tượng Excel.Application (để test); mặc định mở Excel thật qua pywin32."""

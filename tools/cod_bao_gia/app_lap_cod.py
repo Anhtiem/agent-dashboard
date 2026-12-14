@@ -177,6 +177,8 @@ def tab_lap_cod(parent, cd, luu_cd):
     b_xuat.pack(side='left', padx=6)
     b_mo = ttk.Button(cuoi, text='Mở file', state='disabled', command=lambda: os.startfile(st['out']))
     b_mo.pack(side='left')
+    ttk.Button(cuoi, text='Kiểm tra Excel', command=lambda: messagebox.showinfo('Kiểm tra Excel', C.kiem_tra_excel())
+               ).pack(side='left', padx=6)
     trang_thai = ttk.Label(cuoi, text='')
     trang_thai.pack(side='left', padx=8)
 
@@ -429,8 +431,8 @@ def tab_lap_cod(parent, cd, luu_cd):
                 C.ghi_excel(st['mau']['path'], out, du_an(), st['thang'], type_dv=st['mau']['type_dv'])
                 C.luu_du_an(Path(out).with_suffix('.json'), st['mau']['path'], du_an(), st['thang'])
                 kq = (True, f'Đã tạo: {out}')
-            except ImportError:
-                kq = (False, 'Máy chưa có Microsoft Excel (cần Excel để tạo COD giữ nguyên macro).')
+            except ImportError as e:
+                kq = (False, f'Không gọi được Excel (thiếu thư viện COM trong phần mềm): {e}\n{traceback.format_exc(limit=3)}')
             except Exception as e:
                 kq = (False, f'Lỗi: {e}\n{traceback.format_exc(limit=2)}')
             f.after(0, xong, *kq)
