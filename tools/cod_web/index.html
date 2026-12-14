@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lập COD thang máy</title>
-<meta name="claude:search" content="Công cụ lập COD (Contract Ordering Data) thang máy Linvol ngay trong trình duyệt, không cần Excel. Chọn file COD mẫu .xlsm, nhập thông tin dự án và từng thang, dùng gợi ý cabin, cửa, hố thang, OH, pit theo catalogue Midea, xem ảnh mẫu, rồi tải file COD. Giao diện dạng biểu mẫu nhiều cột, nền trắng, dải xanh lục.">
+<title>Lập COD &amp; báo giá thang máy</title>
+<meta name="claude:search" content="Công cụ lập COD (Contract Ordering Data) thang máy Linvol ngay trong trình duyệt, không cần Excel. Chọn file COD mẫu .xlsm, nhập thông tin dự án và từng thang, dùng gợi ý cabin, cửa, hố thang, OH, pit theo catalogue Midea, xem ảnh mẫu, rồi tải file COD. Tab Báo giá đọc COD và bảng giá sếp để tạo file báo giá Excel. Giao diện dạng biểu mẫu nhiều cột, nền trắng, dải xanh lục.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -31,6 +31,9 @@ button.chinh{background:var(--ink);color:var(--bg)}
 header button,header .btn{border-color:#fff;background:#fff;color:#04140d}
 button:disabled{opacity:.45;cursor:default}
 .hang{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tab[aria-current=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#m_bg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media(max-width:860px){#m_bg{grid-template-columns:minmax(0,1fr)}}
+main[hidden],p[hidden],div[hidden]{display:none}
 #ds{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 #ds li{border-bottom:1px solid var(--line)}
 #ds button{width:100%;text-align:left;border:0;border-radius:0;font-weight:400;display:flex;justify-content:space-between;gap:8px}
@@ -50,15 +53,17 @@ small{color:var(--mute);font-size:13px}
 </head>
 <body>
 <header>
-  <h1>Lập COD thang máy</h1>
-  <p>Ghi thẳng vào file COD mẫu ngay trong trình duyệt: giữ macro, danh sách xổ xuống và khoá ô. Không cần Excel. File mẫu chỉ nằm trong máy anh, không gửi lên đâu.</p>
+  <h1>Lập COD &amp; báo giá thang máy</h1>
+  <nav class="hang" aria-label="Chức năng"><button id="tab_cod" class="tab">Lập COD</button><button id="tab_bg" class="tab">Báo giá</button></nav>
+  <div id="dau_cod"><p>Ghi thẳng vào file COD mẫu ngay trong trình duyệt: giữ macro, danh sách xổ xuống và khoá ô. Không cần Excel. File mẫu chỉ nằm trong máy anh, không gửi lên đâu.</p>
   <div id="mau">
     <label class="btn" for="f_mau" style="margin:0;display:inline-flex;align-items:center;color:#04140d">Chọn COD mẫu (.xlsm)</label>
     <input id="f_mau" type="file" accept=".xlsm" class="an">
     <span id="ten_mau">Chưa có COD mẫu.</span>
-  </div>
+  </div></div>
+  <p id="dau_bg" hidden>Đọc file COD và bảng giá sếp, tạo file báo giá Excel (thư, R1, thông số kỹ thuật, tính giá, ảnh). Chạy bằng code báo giá của phần mềm trên máy, ngay trong trình duyệt. Không tự điền giá: thang nào không khớp bảng giá thì để trống, nhập tay sau.</p>
 </header>
-<main>
+<main id="m_cod">
   <section>
     <h2>Dự án</h2>
     <div id="duan"></div>
@@ -83,6 +88,27 @@ small{color:var(--mute);font-size:13px}
     <figure><img id="anh" alt=""><figcaption id="anh_cap">Bấm vào ô mẫu cabin, trần, sàn, COP, LOP… để xem ảnh.</figcaption></figure>
   </aside>
 </main>
+<main id="m_bg" hidden>
+  <section>
+    <h2>Báo giá từ COD</h2>
+    <label for="bg_cod">File COD (.xlsm, đã mở bằng Excel và lưu lại)</label><input id="bg_cod" type="file" accept=".xlsm,.xlsx">
+    <label for="bg_gia">Bảng giá sếp (.xls/.xlsx, không bắt buộc): tự lấy giá theo Project No. của COD, ngày mới nhất</label><input id="bg_gia" type="file" accept=".xls,.xlsx">
+    <div class="luoi">
+      <div><label for="bg_so">Số báo giá</label><input id="bg_so" placeholder="HCM-MD-ddmmyy/1"></div>
+      <div><label for="bg_ln">% lợi nhuận PPP</label><input id="bg_ln" inputmode="decimal" placeholder="để trống: theo file mẫu"></div>
+      <div><label for="bg_vat">Giá bảng sếp đã gồm VAT? Nhập % VAT để trừ</label><input id="bg_vat" inputmode="decimal" placeholder="vd 8, để trống: giữ nguyên"></div>
+    </div>
+    <label for="bg_tay">Giá thiết bị nhập tay (ưu tiên hơn bảng giá)</label><input id="bg_tay" placeholder="FF1-FF4=541700000, P5=329500000">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="bg_ld" type="checkbox" style="width:auto;min-height:0"> Để trống giá lắp đặt (không tra theo COD)</label>
+    <div class="hang" style="margin-top:16px"><button id="bg_chay" class="chinh">Tạo báo giá</button><button id="bg_tai" disabled>Tải báo giá (.xlsx)</button></div>
+    <p id="bg_tb" role="status"></p>
+  </section>
+  <section>
+    <h2>Kết quả</h2>
+    <pre id="bg_log" style="white-space:pre-wrap;background:var(--f);padding:12px;border-radius:8px;min-height:160px;font-size:14px">Chọn file COD rồi bấm Tạo báo giá. Lần đầu trang tải bộ chạy Python (khoảng 15 MB), các lần sau nhanh hơn.</pre>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js" defer></script>
 <script src="jszip.min.js"></script>
 <script src="cod.js"></script>
 <script src="goi_y.js"></script>
@@ -277,10 +303,10 @@ $('f_mau').addEventListener('change', async e => {
 const ma = () => (st.du_an.B5 || 'CHUA-CO-MA').replace(/[\\/:*?"<>|]/g, '_');
 const ngay = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
 const duAnJson = () => JSON.stringify({cod_mau: st.ten, du_an: st.du_an, thang: st.thang}, null, 1);
-async function luuFile(filename, data) {
-  if (!dl) { tb('Trang chưa được phép tải file ở chế độ xem này. Mở trang trên claude.ai để tải.'); return false; }
+async function luuFile(filename, data, bao = tb) {
+  if (!dl) { bao('Trang chưa được phép tải file ở chế độ xem này. Mở trang trên claude.ai để tải.'); return false; }
   try { await dl.save({filename, data}); return true; }
-  catch (e) { tb(e.code === 'declined' ? 'Đã huỷ tải file.' : `Không tải được (${e.code || e.message}).`); return false; }
+  catch (e) { bao(e.code === 'declined' ? 'Đã huỷ tải file.' : `Không tải được (${e.code || e.message}).`); return false; }
 }
 $('b_luu').onclick = async () => { if (await luuFile(`COD_${ma()}.json`, duAnJson())) tb('Đã lưu dự án.'); };
 $('f_mo').addEventListener('change', async e => {
@@ -306,6 +332,78 @@ $('b_xuat').onclick = async () => {
     if (await luuFile(stem + '.zip', blob)) tb(`Đã tải ${stem}.zip: giải nén ra file .xlsm (kèm file dự án .json để mở lại).`);
   } catch (e) { tb('Lỗi khi ghi COD: ' + e.message); }
   b.disabled = false;
+};
+
+// ---------- báo giá (chạy cod_to_quote.py bằng Pyodide) ----------
+function tab(bg) {
+  $('m_cod').hidden = $('dau_cod').hidden = bg; $('m_bg').hidden = $('dau_bg').hidden = !bg;
+  $('tab_cod').setAttribute('aria-current', !bg); $('tab_bg').setAttribute('aria-current', bg);
+}
+$('tab_cod').onclick = () => { history.replaceState(null, '', '#lap-cod'); tab(false); };
+$('tab_bg').onclick = () => { history.replaceState(null, '', '#bao-gia'); tab(true); };
+addEventListener('hashchange', () => tab(location.hash === '#bao-gia'));
+tab(location.hash === '#bao-gia');
+
+let py = null, bg = null;
+const tai = async f => new Uint8Array(await (await fetch(f)).arrayBuffer());
+async function moPy(bao) {
+  if (py) return py;
+  if (!window.loadPyodide) throw new Error('chưa tải được Pyodide (cần mạng)');
+  bao('Đang tải bộ chạy Python…');
+  const p = await loadPyodide();
+  bao('Đang tải thư viện Excel…');
+  await p.loadPackage(['xlrd', 'pillow']);
+  const F = p.FS; F.mkdirTree('/app/anh'); F.mkdirTree('/whl');
+  for (const [f, b64] of Object.entries(await (await fetch('py_goi.json')).json())) F.writeFile(f, Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+  p.runPython("import zipfile,glob,site\nfor w in glob.glob('/whl/*.whl'): zipfile.ZipFile(w).extractall(site.getsitepackages()[0])");
+  bao('Đang tải ảnh mẫu…');
+  const ds = await (await fetch('anh_ds.json')).json();
+  await Promise.all(ds.map(async f => F.writeFile('/app/anh/' + f, await tai('anh/' + encodeURIComponent(f)))));
+  return py = p;
+}
+$('bg_chay').onclick = async () => {
+  const cod = $('bg_cod').files[0], gia = $('bg_gia').files[0], bao = s => { $('bg_tb').textContent = s; };
+  if (!cod) { bao('Chọn file COD trước.'); return; }
+  $('bg_chay').disabled = true; $('bg_tai').disabled = true; bg = null;
+  try {
+    const p = await moPy(bao), F = p.FS;
+    for (const f of ['/app/cod.xlsm', '/app/gia.xls', '/app/gia.xlsx', '/app/bg.xlsx']) if (F.analyzePath(f).exists) F.unlink(f);
+    F.writeFile('/app/cod.xlsm', new Uint8Array(await cod.arrayBuffer()));
+    const argv = ['/app/cod.xlsm', '-o', '/app/bg.xlsx'];
+    if (gia) { const g = '/app/gia.' + (gia.name.toLowerCase().endsWith('.xls') ? 'xls' : 'xlsx'); F.writeFile(g, new Uint8Array(await gia.arrayBuffer())); argv.push('--bang-gia', g); }
+    const v = id => $(id).value.trim().replace(',', '.');
+    if (v('bg_so')) argv.push('--so-bg', $('bg_so').value.trim());
+    if (v('bg_ln')) argv.push('--loi-nhuan', v('bg_ln'));
+    if (v('bg_vat')) argv.push('--tru-vat', v('bg_vat'));
+    if ($('bg_tay').value.trim()) argv.push('--gia', $('bg_tay').value.trim());
+    if ($('bg_ld').checked) argv.push('--lap-dat-trong');
+    bao('Đang tạo báo giá…');
+    let log = '';
+    p.setStdout({batched: s => { log += s + '\n'; }}); p.setStderr({batched: s => { log += s + '\n'; }});
+    p.globals.set('ARGV', p.toPy(argv));
+    await p.runPythonAsync(`import sys, importlib
+sys.path.insert(0, '/app')
+import cod_to_quote as Q
+Q.CHUA_DICH.clear()
+try:
+    Q.main(list(ARGV))
+except SystemExit as e:
+    if e.code: print('LỖI:', e.code)
+except Exception as e:
+    print('LỖI:', type(e).__name__, e)`);
+    log = log.replace(/^Đã tạo: .*\n/m, '').replace(/\(lưu <MÃ>\.png vào .* rồi chạy lại\)/, '(thêm ảnh trong phần mềm trên máy)');
+    $('bg_log').textContent = log.trim() || '(không có thông báo)';
+    if (F.analyzePath('/app/bg.xlsx').exists) {
+      const so = (log.match(/\d+ nhóm thang/) || [''])[0];
+      bg = {data: F.readFile('/app/bg.xlsx'), ten: cod.name.replace(/\.xls[mx]$/i, '').replace(/\s*-\s*COD.*$/i, '')};
+      $('bg_tai').disabled = false; bao(`Xong (${so}). Bấm Tải báo giá.`);
+    } else bao('Không tạo được báo giá: xem thông báo bên phải.');
+  } catch (e) { bao('Lỗi: ' + e.message); }
+  $('bg_chay').disabled = false;
+};
+$('bg_tai').onclick = async () => {
+  if (!bg) return;
+  if (await luuFile(`${ngay()}_Bao-gia-thang-may_${bg.ten.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, bg.data.slice(), s => { $('bg_tb').textContent = s; })) $('bg_tb').textContent = 'Đã tải báo giá. Mở bằng Excel để kiểm tra giá trước khi gửi.';
 };
 
 // ---------- khởi động ----------
