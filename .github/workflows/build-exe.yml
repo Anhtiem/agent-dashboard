@@ -25,9 +25,9 @@ jobs:
         env:
           PYTHONIOENCODING: utf-8
       - run: python goi_y.py
-      - run: node ../cod_web/test.js
         env:
           PYTHONIOENCODING: utf-8
+      - run: node ../cod_web/test.js
       - run: python app_bao_gia.py
         env:
           BAOGIA_THU: '1'
