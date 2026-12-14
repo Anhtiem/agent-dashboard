@@ -29,7 +29,6 @@
     D7: 'Loại khách hàng', B4: 'Nhân viên kinh doanh', D5: 'Vị trí dự án'};
   const GHI_CHU = Array.from({length: 10}, (_, i) => 'A' + (70 + i));
   const VBA_DA_KIEM = {'7f6b1a5ef7020df5729488859c3f2c93df077d4d': 'R9'};
-  const VUNG_APPLY = [2, 2, 4, 68];   // B2:D68: vùng Apply dán danh sách xổ xuống từ sheet mẫu loại thang
 
   // ---------- ô, vùng ----------
   const colNum = s => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0);
@@ -38,7 +37,7 @@
   const rect = s => { const [a, b = a] = s.split(':'); const [c1, r1] = parseA(a), [c2, r2] = parseA(b); return [c1, r1, c2, r2]; };
   function cellsOf(sqref) {          // vùng -> danh sách ô; vùng quá lớn giữ nguyên chuỗi
     const out = [];
-    for (const p of sqref.trim().split(/\s+/)) {
+    for (const p of sqref.trim().split(/\s+/).filter(Boolean)) {
       const [c1, r1, c2, r2] = rect(p);
       if ((c2 - c1 + 1) * (r2 - r1 + 1) > 5000) { out.push(p); continue; }
       for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) out.push(colStr(c) + r);
@@ -105,10 +104,10 @@
   function dvMap(doc) {             // {ô đầu vùng: công thức danh sách} từ DV thường và x14
     const out = {};
     for (const d of all(doc, 'dataValidation')) if (d.getAttribute('type') === 'list')
-      for (const p of (d.getAttribute('sqref') || '').split(/\s+/)) if (p) out[p.split(':')[0]] = txt(kid(d, 'formula1'));
+      for (const c of cellsOf(d.getAttribute('sqref') || '')) out[c] = txt(kid(d, 'formula1'));
     for (const d of all(doc, 'dataValidation', NSX14)) {
       const f = all(d, 'f', NSXM)[0], sq = all(d, 'sqref', NSXM)[0];
-      if (f && sq) for (const p of txt(sq).split(/\s+/)) if (p) out[p.split(':')[0]] = txt(f);
+      if (f && sq) for (const c of cellsOf(txt(sq))) out[c] = txt(f);
     }
     return out;
   }
@@ -157,7 +156,11 @@
       if (String((v.B1 || {}).v || '').startsWith('CONTRACT ORDERING')) slots.push(s.name);
     }
     if (!slots.length) throw new Error('COD mẫu không có sheet thang nào (ô B1 = CONTRACT ORDERING DATA)');
-    const base = await val(slots[0]);
+    const slot0 = slots.includes('Main') ? 'Main' : slots[0];
+    const base = await val(slot0);
+    // Danh sách xổ xuống: của chính sheet COD (Apply chỉ chép giá trị từ sheet loại thang, không chép Validation),
+    // trừ 6 ô macro Apply đặt riêng theo loại thang (TYPE_DV)
+    const dvGoc = dvMap(await sheetDoc(g, slot0));
     const congThuc = new Set(Object.keys(base).filter(a => base[a].f));
     const vba = g.zip.file('xl/vbaProject.bin');
     const vt = vba ? await sha1(await vba.async('uint8array')) : '';
@@ -167,7 +170,7 @@
     for (const lt of loai) {
       const sn = TYPE_SHEET[lt];
       if (!g.sheets.some(s => s.name === sn)) continue;
-      const ws = await val(sn), dv = dvMap(await sheetDoc(g, sn));
+      const ws = await val(sn), dv = {...dvGoc};
       for (const [a, v] of Object.entries(TYPE_DV[lt] || {})) dv[a] = `"${v}"`;
       const ds = []; let muc = 'THÔNG TIN COD';
       const gv = a => (ws[a] || {}).v ?? null;
@@ -180,7 +183,7 @@
           const addr = colStr(colNum(col) + 1) + r;
           const lines = String(nhan).split('\n').map(x => x.trim()).filter(Boolean);
           ds.push({addr, muc, nhan: lines.length > 1 ? lines[lines.length - 1] : lines[0], en: lines[0],
-            mac_dinh: gv(addr), cong_thuc: congThuc.has(addr), chon: dv[addr] ? await giaTri(g, cache, sn, dv[addr]) : []});
+            mac_dinh: gv(addr), cong_thuc: congThuc.has(addr), chon: dv[addr] ? await giaTri(g, cache, slot0, dv[addr]) : []});
         }
       }
       truong[lt] = ds;
@@ -264,27 +267,11 @@
     };
   }
 
-  function dvChuyen(tDoc, nguon, loai) {
-    // DV trong B2:D68 lấy theo sheet mẫu loại thang (như Apply dán Validation), ngoài vùng giữ của sheet thang
-    const loc = (sq, trong) => cellsOf(sq).filter(a => inRect(a, VUNG_APPLY) === trong).join(' ');
+  function dvChuyen(tDoc, loai) {
+    // giữ nguyên Validation của sheet COD, chỉ thay 6 ô macro Apply đặt riêng theo loại thang
     const goc = all(tDoc, 'dataValidations')[0];
-    // DV thường
-    for (const d of all(tDoc, 'dataValidation')) { const s = loc(d.getAttribute('sqref'), false); s ? d.setAttribute('sqref', s) : d.parentNode.removeChild(d); }
-    for (const d of all(nguon, 'dataValidation')) {
-      const s = loc(d.getAttribute('sqref'), true); if (!s) continue;
-      const n = tDoc.importNode(d, true); n.setAttribute('sqref', s); n.removeAttributeNS('http://schemas.microsoft.com/office/spreadsheetml/2014/revision', 'uid'); goc.appendChild(n);
-    }
-    // DV x14 (danh sách tham chiếu sheet khác)
     const x14 = el => { const e = all(el, 'ext').find(x => x.getAttribute('uri') === DV_EXT); return e ? all(e, 'dataValidations', NSX14)[0] : null; };
-    let tx = x14(tDoc);
-    if (tx) for (const d of all(tx, 'dataValidation', NSX14)) {
-      const sq = all(d, 'sqref', NSXM)[0], s = loc(txt(sq), false); s ? (sq.textContent = s) : tx.removeChild(d);
-    }
-    const nx = x14(nguon);
-    if (nx && tx) for (const d of all(nx, 'dataValidation', NSX14)) {
-      const s = loc(txt(all(d, 'sqref', NSXM)[0]), true); if (!s) continue;
-      const n = tDoc.importNode(d, true); all(n, 'sqref', NSXM)[0].textContent = s; tx.appendChild(n);
-    }
+    const tx = x14(tDoc);
     // danh sách riêng theo loại thang (macro Apply)
     for (const [a, f] of Object.entries(TYPE_DV[loai] || {})) {
       for (const d of all(tDoc, 'dataValidation')) { const s = cellsOf(d.getAttribute('sqref')).filter(x => x !== a).join(' '); s ? d.setAttribute('sqref', s) : d.parentNode.removeChild(d); }
@@ -323,8 +310,7 @@
     for (let i = 0; i < cod.length; i++) {
       const {s, d} = cod[i], t = thang[i];
       if (!t) { s.el.setAttribute('state', 'hidden'); for (const v of all(d, 'sheetView')) v.removeAttribute('tabSelected'); g.zip.file(s.path, ser(d)); continue; }
-      const nguon = await sheetDoc(g, TYPE_SHEET[t.loai]);
-      dvChuyen(d, nguon, t.loai);
+      dvChuyen(d, t.loai);
       const gt = {...t.v, ...duAn};
       for (const [a, v] of Object.entries(gt)) if (a !== 'D21' && /^[A-Z]+\d+$/.test(a)) datO(d, a, v);
       (t.ghi_chu || []).slice(0, GHI_CHU.length).forEach((x, j) => datO(d, GHI_CHU[j], x));

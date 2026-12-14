@@ -94,7 +94,7 @@ e1 = wb.Worksheets('EL1-A')
 assert e1.cells['B5'].Value == 'ELV-2026-7341' and e1.cells['B9'].Value == 'EL1-A'
 assert e1.cells['D28'].Value is None                       # ô công thức không bị ghi
 assert e1.cells['D21'].Value == 'Steel' and e1.cells['D23:D24'].Value == ''
-assert ('dv+', 'D9', 'LTHX,LTHW') in e1.log and ('paste', 'B2', 6) in e1.log
+assert ('dv+', 'D9', 'LTHX,LTHW') in e1.log and not any(x[0] == 'paste' for x in e1.log)  # Apply không chép Validation
 assert e1.cells['D26:D34'].Locked and 'D26:D34' not in wb.Worksheets('EL2').cells  # Standard khoá, Customization không
 assert wb.Worksheets('EL2').cells['A70'].Value == 'note 1' and e1.protected
 assert wb.saved[1] == 52 and xl.EnableEvents is True

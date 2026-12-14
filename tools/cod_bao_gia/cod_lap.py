@@ -129,8 +129,15 @@ def _x14_dv(path, sheet_name):
         sq = re.search(r'<xm:sqref>(.*?)</xm:sqref>', blk)
         if f and sq:
             for rng in sq.group(1).split():
-                out[rng.split(':')[0]] = f.group(1).replace('&amp;', '&').replace('&quot;', '"')
+                for c in _o(rng):
+                    out[c] = f.group(1).replace('&amp;', '&').replace('&quot;', '"')
     return out
+
+
+def _o(rng):
+    """Vùng 'B46:B53' -> từng ô."""
+    c1, r1, c2, r2 = range_boundaries(rng)
+    return [f'{get_column_letter(c)}{r}' for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
 
 
 def _gia_tri(wb, ws, f):
@@ -170,18 +177,22 @@ def doc_mau(path):
     cong_thuc = {c.coordinate for row in base.iter_rows(max_col=4) for c in row if c.data_type == 'f'}
     type_dv, canh_bao = doc_macro(path)
     type_dv = type_dv or TYPE_DV
+    # Danh sách xổ xuống: của chính sheet COD (Apply chỉ chép giá trị từ sheet loại thang, không chép Validation),
+    # trừ các ô macro Apply đặt riêng theo loại thang (type_dv)
+    goc = 'Main' if 'Main' in wf.sheetnames else base.title
+    dv_goc = {}
+    for d in wf[goc].data_validations.dataValidation:
+        if d.type == 'list':
+            for r in d.sqref.ranges:
+                for c in _o(r.coord):
+                    dv_goc[c] = d.formula1
+    dv_goc.update(_x14_dv(path, goc))
     truong = {}
     for lt in loai:
         if TYPE_SHEET.get(lt) not in wv.sheetnames:
             continue
         ws = wv[TYPE_SHEET[lt]]
-        dv = {}
-        for d in wf[TYPE_SHEET[lt]].data_validations.dataValidation:
-            if d.type == 'list':
-                for r in d.sqref.ranges:
-                    dv[r.coord.split(':')[0]] = d.formula1
-        dv.update(_x14_dv(path, TYPE_SHEET[lt]))
-        dv.update({a: f'"{v}"' for a, v in type_dv.get(lt, {}).items()})
+        dv = {**dv_goc, **{a: f'"{v}"' for a, v in type_dv.get(lt, {}).items()}}
         ds, muc = [], 'THÔNG TIN COD'
         for r in range(2, 69):
             tieu_de = lambda x: isinstance(x, str) and '/' in x and x.split('/')[0].strip().isupper()
@@ -197,7 +208,7 @@ def doc_mau(path):
                 lines = [x.strip() for x in str(nhan).split('\n') if x.strip()]
                 ds.append({'addr': addr, 'muc': muc, 'nhan': lines[-1] if len(lines) > 1 else lines[0],
                            'en': lines[0], 'mac_dinh': ws.cell(r, col + 1).value, 'cong_thuc': addr in cong_thuc,
-                           'chon': _gia_tri(wv, ws, dv[addr]) if addr in dv else []})
+                           'chon': _gia_tri(wv, wv[goc], dv[addr]) if addr in dv else []})
         truong[lt] = ds
     return {'path': path, 'loai': loai, 'cau_hinh': cau_hinh, 'db': db, 'truong': truong,
             'type_dv': type_dv, 'canh_bao': canh_bao}
@@ -304,10 +315,6 @@ def ghi_excel(mau_path, out_path, du_an, thang, excel=None, type_dv=None):
             ten_da_co.append(ten)
             ws.Unprotect(MAT_KHAU)
             ws.Activate()
-            nguon = wb.Worksheets(TYPE_SHEET[t['loai']])
-            nguon.Range('B2:D68').Copy()
-            ws.Range('B2').PasteSpecial(6)  # xlPasteValidation: danh sách theo mẫu loại thang
-            excel.CutCopyMode = False
             for addr, f in (type_dv or TYPE_DV).get(t['loai'], {}).items():
                 v = ws.Range(addr).Validation
                 v.Delete()

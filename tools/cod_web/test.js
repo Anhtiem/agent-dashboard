@@ -22,10 +22,20 @@ if (mau) (async () => {
   const JSZip = require('jszip'), {DOMParser, XMLSerializer} = require('@xmldom/xmldom');
   const COD = require('./cod.js').init({JSZip, DOMParser, XMLSerializer});
   const buf = fs.readFileSync(mau), m = await COD.docMau(buf);
+  // danh sách xổ xuống phải đúng sheet Main của COD mẫu (Apply không chép Validation), trừ ô theo loại thang
+  const ch = (lt, a) => m.truong[lt].find(f => f.addr === a).chon;
+  assert.deepStrictEqual(ch('Passenger Elevator', 'B58'), ['Cable', 'Air conditioner & cable', 'None']);
+  assert.deepStrictEqual(ch('Passenger Elevator', 'D39'), ['None', 'E30', 'E120']);
+  assert.deepStrictEqual(ch('Freight Elevator', 'D9'), ['LTHX', 'LTHW']);
   const t1 = COD.thangMoi(m, 'Freight Elevator', 'Standard', null, 'EL1-A'); t1.v.B13 = '3000'; t1.v.D21 = 'Steel';
   const t2 = COD.thangMoi(m, 'Passenger Elevator', 'Customization', null, 'EL2');
   const z = await JSZip.loadAsync(await COD.ghiCOD(buf, {B5: 'ELV-1'}, [t1, t2], m));
   const wb = await z.file('xl/workbook.xml').async('string');
   assert(/name="EL1-A"/.test(wb) && /name="EL2"/.test(wb) && z.file('xl/vbaProject.bin'));
+  const rid = /name="EL1-A" sheetId="\d+"(?: state="\w+")? r:id="(rId\d+)"/.exec(wb)[1];
+  const rels = await z.file('xl/_rels/workbook.xml.rels').async('string');
+  const sx = await z.file('xl/' + new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`).exec(rels)[1]).async('string');
+  assert(/sqref="[^"]*\bB58\b[^"]*"[^>]*>\s*<formula1>"Cable, Air conditioner &amp; cable, None"/.test(sx) || /<formula1>"Cable, Air conditioner &amp; cable, None"<\/formula1>/.test(sx), 'B58 mất danh sách gốc');
+  assert(/<formula1>"LTHX,LTHW"<\/formula1>/.test(sx), 'D9 freight');
   console.log('OK cod.js');
 })().catch(e => { console.error(e); process.exit(1); });
