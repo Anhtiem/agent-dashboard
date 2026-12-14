@@ -247,7 +247,11 @@ $('form').addEventListener('change', e => {
   } else if (id === 'h_ch') { x.cau_hinh = x.v.B2 = e.target.value; luuNhap(); veForm(); }
   else if (id === 'h_cab') { COD.apCabin(st.mau, x, e.target.value); luuNhap(); veForm(); }
   else if (id === 'gy_ds') { /* chỉ chọn */ }
-  else if (e.target.dataset.a) suaO(e.target.dataset.a, e.target.value);
+  else if (e.target.dataset.a) {
+    const a = e.target.dataset.a;
+    suaO(a, e.target.value);
+    if (['D9', 'B11', 'B12', 'B13', 'B14', 'D13', 'D18'].includes(a) && st.gy.length) apGy(0, true);
+  }
 });
 $('form').addEventListener('input', e => {
   const x = t(), id = e.target.id;
@@ -270,15 +274,18 @@ $('form').addEventListener('focusin', e => {
   if (el.id === 'h_cab') return xemAnh(el.value, 'Mẫu cabin');
   if (el.dataset && el.dataset.a) xemAnh(el.value, el.closest('div').querySelector('label').textContent);
 });
-$('form').addEventListener('click', e => {
-  if (e.target.id !== 'gy_ap') return;
-  const x = t(), r = st.gy[+$('gy_ds').value];
+// Đổi tải trọng/tốc độ/đối trọng…: tự lấy kích thước cabin, cửa, hố, OH, pit theo phương án gợi ý đầu tiên
+const KICH = ['B18', 'B20', 'B21', 'B22', 'B23', 'B26', 'B27', 'B28', 'B29', 'B30'];
+function apGy(i, chiKich) {
+  const x = t(), r = st.gy[i], n = st.gy.length;
   if (!r) return;
   const chon = Object.fromEntries(st.mau.truong[x.loai].map(f => [f.addr, f.chon]));
-  for (const [a, v] of Object.entries(GY.giaTri(r, x.v, chon))) datGT(a, v);
-  luuNhap(); lamMoiGy();
-  tb('Đã áp dụng gợi ý catalogue. Kiểm lại trước khi xuất.');
-});
+  for (const [a, v] of Object.entries(GY.giaTri(r, x.v, chon))) if (!chiKich || KICH.includes(a)) datGT(a, v);
+  luuNhap(); lamMoiGy(); $('gy_ds').value = i;
+  tb(chiKich ? `Đã cập nhật kích thước theo catalogue: ${GY.nhan(r, x.v)}` + (n > 1 ? ` (có ${n} phương án, đổi trong ô gợi ý rồi bấm Áp dụng)` : '')
+    : 'Đã áp dụng gợi ý catalogue. Kiểm lại trước khi xuất.');
+}
+$('form').addEventListener('click', e => { if (e.target.id === 'gy_ap') apGy(+$('gy_ds').value, false); });
 
 // ---------- mẫu COD ----------
 async function napMau(buf, ten, giu) {

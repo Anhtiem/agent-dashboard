@@ -39,7 +39,7 @@
       if (con.length) ds = con;
       else note.push(`Catalogue không có ${ten} = ${v[O[ten]] || x} cho lựa chọn này: bỏ qua điều kiện đó.`);
     }
-    return [ds, note];
+    return [ds.slice().sort((a, b) => !!a.bien_the - !!b.bien_the), note];   // bản tiêu chuẩn trước biến thể
   }
   const en811 = (r, v) => { const e = String(v.D18 || '').startsWith('EN 81-1 '); return [e ? r.oh_en811 || r.oh : r.oh, e ? r.pit_en811 || r.pit : r.pit]; };
 
