@@ -110,7 +110,7 @@ small{color:var(--mute);font-size:13px}
 </main>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js" defer></script>
 <script src="jszip.min.js?v=2"></script>
-<script src="cod.js?v=2"></script>
+<script src="cod.js?v=3"></script>
 <script src="goi_y.js?v=2"></script>
 <script>
 {
@@ -390,9 +390,11 @@ let py = null, bg = null;
 const tai = async f => new Uint8Array(await (await fetch(f)).arrayBuffer());
 async function moPy(bao) {
   if (py) return py;
-  if (!window.loadPyodide) throw new Error('chưa tải được Pyodide (cần mạng)');
   bao('Đang tải bộ chạy Python…');
-  const p = await loadPyodide();
+  for (let i = 0; !window.loadPyodide && i < 60; i++) await new Promise(r => setTimeout(r, 500));
+  if (!window.loadPyodide) throw new Error('không tải được bộ chạy Python từ cdn.jsdelivr.net (mạng chặn hoặc chậm). Thử lại sau, hoặc dùng phần mềm trên máy.');
+  const cham = setTimeout(() => bao('Vẫn đang tải bộ chạy Python… lần đầu có thể mất 1–2 phút.'), 30000);
+  const p = await loadPyodide().finally(() => clearTimeout(cham));
   bao('Đang tải thư viện Excel…');
   await p.loadPackage(['xlrd', 'pillow']);
   const F = p.FS; F.mkdirTree('/app/anh'); F.mkdirTree('/whl');
@@ -432,15 +434,17 @@ try:
 except SystemExit as e:
     if e.code: print('LỖI:', e.code)
 except Exception as e:
-    print('LỖI:', type(e).__name__, e)`);
+    import traceback
+    print('LỖI:', type(e).__name__, e)
+    traceback.print_exc()`);
     log = log.replace(/^Đã tạo: .*\n/m, '').replace(/\(lưu <MÃ>\.png vào .* rồi chạy lại\)/, '(thêm ảnh trong phần mềm trên máy)');
     $('bg_log').textContent = log.trim() || '(không có thông báo)';
     if (F.analyzePath('/app/bg.xlsx').exists) {
       const so = (log.match(/\d+ nhóm thang/) || [''])[0];
-      bg = {data: F.readFile('/app/bg.xlsx'), ten: cod.name.replace(/\.xls[mx]$/i, '').replace(/\s*-\s*COD.*$/i, '')};
+      bg = {data: F.readFile('/app/bg.xlsx'), ten: (cod.name.match(/ELV-\d{4}-\d+/i) || [cod.name.replace(/\.xls[mx]$/i, '').replace(/\s*-\s*COD.*$/i, '')])[0]};
       $('bg_tai').disabled = false; bao(`Xong (${so}). Bấm Tải báo giá.`);
     } else bao('Không tạo được báo giá: xem thông báo bên phải.');
-  } catch (e) { bao('Lỗi: ' + e.message); }
+  } catch (e) { bao('Lỗi: ' + e.message); $('bg_log').textContent = String(e.stack || e); }
   $('bg_chay').disabled = false;
 };
 $('bg_tai').onclick = async () => {

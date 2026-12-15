@@ -202,6 +202,7 @@
     const t = {ten, loai, cau_hinh: ch, v: {}, ghi_chu: []};
     for (const f of mau.truong[loai]) if (!f.cong_thuc && f.addr !== 'D21') t.v[f.addr] = f.mac_dinh;
     Object.assign(t.v, {B2: ch, B3: homNay(), B9: ten, B10: loai});
+    if (t.v.D8 == null || t.v.D8 === '') t.v.D8 = '1';   // số lượng thang mặc định 1
     apCabin(mau, t, model || mauCabin(mau, loai)[0] || '');
     return t;
   }
