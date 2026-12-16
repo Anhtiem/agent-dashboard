@@ -294,18 +294,95 @@
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const quoteName = n => `'${n.replace(/'/g, "''")}'`;
 
+  // COD mẫu thiếu sheet thang: nhân bản 1 sheet thang (kèm drawing, combo, nút) thành sheet mới.
+  // ponytail: module VBA của sheet (Worksheet_Change khoá D23:D24) không nhân bản được trong vbaProject.bin;
+  // ghiCOD đã tự khoá/xoá D23:D24 khi ghi nên chỉ mất phần tự động khi sửa D21 trong Excel.
+  async function nhanBan(g, src, ten) {
+    const z = g.zip;
+    let ct = await z.file('[Content_Types].xml').async('string');
+    const tuDo = (dir, goc, ext) => { let i = 1; while (z.file(`${dir}/${goc}${i}.${ext}`)) i++; return `${dir}/${goc}${i}.${ext}`; };
+    const relsOf = p => p.replace(/([^/]+)$/, '_rels/$1.rels');
+    const tuyetDoi = (p, t) => { if (t.startsWith('/')) return t.slice(1); const a = p.split('/').slice(0, -1); for (const s of t.split('/')) s === '..' ? a.pop() : a.push(s); return a.join('/'); };
+    // shape id theo khối 1024 của idmap VML: khối mới không trùng sheet nào
+    let khoi = 0, khoiGoc = null;
+    for (const f of Object.keys(z.files).filter(f => f.endsWith('.vml')))
+      for (const m of (await z.file(f).async('string')).matchAll(/<o:idmap[^>]*data="([\d,]+)"/g)) for (const n of m[1].split(',')) khoi = Math.max(khoi, +n);
+    khoi++;
+    const doiId = s => {
+      if (khoiGoc === null) return s;
+      const lech = (khoi - khoiGoc) * 1024, trong = n => n >= khoiGoc * 1024 && n < (khoiGoc + 1) * 1024;
+      return s.replace(/(<o:idmap[^>]*data=")\d+/g, `$1${khoi}`)
+        .replace(/_x0000_s(\d+)/g, (m, n) => trong(+n) ? `_x0000_s${+n + lech}` : m)
+        .replace(/\b(shapeId|id)="(\d+)"/g, (m, a, n) => trong(+n) ? `${a}="${+n + lech}"` : m);
+    };
+    const chep = async (p, dich) => {     // chép part p sang dich, kèm các part nó tham chiếu (trừ ảnh, link ngoài: dùng chung)
+      const f = z.file(p); if (!f) return;
+      z.file(dich, /\.(xml|vml)$/.test(p) ? doiId(await f.async('string')) : await f.async('uint8array'));
+      const o = new RegExp(`<Override PartName="/${esc(p)}" ContentType="([^"]+)"/>`).exec(ct);
+      if (o) ct = ct.replace('</Types>', `<Override PartName="/${dich}" ContentType="${o[1]}"/></Types>`);
+      const rf = z.file(relsOf(p)); if (!rf) return;
+      let r = await rf.async('string');
+      for (const [tag] of r.matchAll(/<Relationship [^>]*>/g)) {
+        if (/TargetMode="External"|\/image"/.test(tag)) continue;
+        const t = /Target="([^"]+)"/.exec(tag)[1], abs = tuyetDoi(p, t);
+        const m = /^(.*)\/([^/]*?)\d*\.(\w+)$/.exec(abs); if (!m) continue;
+        const moi = tuDo(m[1], m[2], m[3]);
+        await chep(abs, moi);
+        r = r.replace(tag, tag.replace(`Target="${t}"`, `Target="${t.replace(/[^/]+$/, moi.split('/').pop())}"`));
+      }
+      z.file(relsOf(dich), r);
+    };
+    const vml = /Target="([^"]+\.vml)"/.exec((await (z.file(relsOf(src.path)) || {async: async () => ''}).async('string')) || '');
+    if (vml) { const d = /<o:idmap[^>]*data="(\d+)/.exec(await z.file(tuyetDoi(src.path, vml[1])).async('string')); if (d) khoiGoc = +d[1]; }
+    const path = tuDo('xl/worksheets', 'sheet', 'xml');
+    await chep(src.path, path);
+    z.file(path, (await z.file(path).async('string')).replace(/ codeName="[^"]*"/, ''));   // Excel tự đặt codeName mới
+    z.file('[Content_Types].xml', ct);
+    // workbook: rel, <sheet>, tên định nghĩa riêng của sheet (Print_Area)
+    let wr = await z.file('xl/_rels/workbook.xml.rels').async('string');
+    let n = 1; while (wr.includes(`Id="rId${n}"`)) n++;
+    wr = wr.replace('</Relationships>', `<Relationship Id="rId${n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="${path.replace(/^xl\//, '')}"/></Relationships>`);
+    z.file('xl/_rels/workbook.xml.rels', wr);
+    const el = src.el.cloneNode(false);
+    el.setAttribute('name', ten);
+    el.setAttribute('sheetId', Math.max(...g.sheets.map(s => +s.el.getAttribute('sheetId'))) + 1);
+    el.setAttributeNS(NSR, 'r:id', `rId${n}`);
+    const iGoc = g.sheets.indexOf(src), iMoi = Math.max(...g.sheets.filter(s => s.slot).map(s => g.sheets.indexOf(s)), iGoc) + 1;
+    const truoc = g.sheets[iMoi];
+    truoc ? truoc.el.parentNode.insertBefore(el, truoc.el) : src.el.parentNode.appendChild(el);
+    const s = {name: ten, state: src.state, path, el, slot: true};
+    g.sheets.splice(iMoi, 0, s);
+    const dns = all(g.wbDoc, 'definedName');
+    for (const dn of dns) if (dn.hasAttribute('localSheetId') && +dn.getAttribute('localSheetId') >= iMoi) dn.setAttribute('localSheetId', +dn.getAttribute('localSheetId') + 1);
+    const iSrc = g.sheets.indexOf(src);
+    for (const dn of dns) if (dn.hasAttribute('localSheetId') && +dn.getAttribute('localSheetId') === iSrc) {
+      const c = dn.cloneNode(true);
+      c.setAttribute('localSheetId', iMoi);
+      c.textContent = c.textContent.split(`${quoteName(src.name)}!`).join(`${quoteName(ten)}!`).replace(new RegExp(`(^|[^A-Za-z0-9_.'])${esc(src.name)}!`, 'g'), `$1${quoteName(ten)}!`);
+      dn.parentNode.insertBefore(c, dn.nextSibling);
+    }
+    return s;
+  }
+
   async function ghiCOD(buf, duAn, thang, mau) {
     const g = await goi(buf);
     const slots = mau ? mau.slots : null;
     const cod = [];
     for (const s of g.sheets) if (s.state === 'visible') {
       const d = await sheetDoc(g, s.name), v = docSheet(g, d);
-      if (String((v.B1 || {}).v || '').startsWith('CONTRACT ORDERING')) cod.push({s, d});
+      if (String((v.B1 || {}).v || '').startsWith('CONTRACT ORDERING')) { s.slot = true; cod.push({s, d}); }
     }
-    if (thang.length > cod.length) throw new Error(`COD mẫu có ${cod.length} sheet thang: tối đa ${cod.length} thang mỗi file. Tách thành nhiều file.`);
+    if (!cod.length) throw new Error('COD mẫu không có sheet thang nào (ô B1 = CONTRACT ORDERING DATA)');
     // thang 1 vào sheet "Main" (sheet Price tham chiếu), thang 2 vào "Main (2)"...
     const so = n => +((/\((\d+)\)\s*$/.exec(n) || [0, 1])[1]);
     cod.sort((a, b) => so(a.s.name) - so(b.s.name));
+    // thiếu sheet: nhân bản sheet thang cuối (không đụng "Main" mà Price tham chiếu)
+    for (let k = cod.length + 1; cod.length < thang.length; k++) {
+      const goc = cod[cod.length - 1].s, ten = tenSheet(`Main (${k})`, g.sheets.map(x => x.name));
+      if (so(ten) !== k) continue;
+      const s = await nhanBan(g, goc, ten);
+      cod.push({s, d: await sheetDoc(g, ten)});
+    }
     const stylesF = 'xl/styles.xml', styles = xml(await g.zip.file(stylesF).async('string')), kieu = kieuKhoa(styles);
     const doi = [], daCo = g.sheets.filter(s => !cod.some(c => c.s === s)).map(s => s.name);
     for (let i = 0; i < cod.length; i++) {

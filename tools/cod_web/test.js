@@ -37,5 +37,15 @@ if (mau) (async () => {
   const sx = await z.file('xl/' + new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`).exec(rels)[1]).async('string');
   assert(/sqref="[^"]*\bB58\b[^"]*"[^>]*>\s*<formula1>"Cable, Air conditioner &amp; cable, None"/.test(sx) || /<formula1>"Cable, Air conditioner &amp; cable, None"<\/formula1>/.test(sx), 'B58 mất danh sách gốc');
   assert(/<formula1>"LTHX,LTHW"<\/formula1>/.test(sx), 'D9 freight');
-  console.log('OK cod.js');
+  // nhiều thang hơn số sheet trong mẫu: sheet được nhân bản, có đủ tên, Print_Area, combo riêng
+  const n = m.slots.length + 3, ds = Array.from({length: n}, (_, i) => COD.thangMoi(m, 'Passenger Elevator', 'Standard', null, 'T' + (i + 1)));
+  const z2 = await JSZip.loadAsync(await COD.ghiCOD(buf, {B5: 'ELV-2'}, ds, m));
+  const wb2 = await z2.file('xl/workbook.xml').async('string');
+  for (let i = 1; i <= n; i++) assert(new RegExp(`name="T${i}"`).test(wb2), 'thiếu sheet T' + i);
+  assert.strictEqual((wb2.match(/_xlnm.Print_Area/g) || []).length, (wb.match(/_xlnm.Print_Area/g) || []).length + 3);
+  const ids = new Set(); let trung = 0;
+  for (const f of Object.keys(z2.files).filter(f => f.endsWith('.vml')))
+    for (const [, x] of (await z2.file(f).async('string')).matchAll(/o:spid="_x0000_s(\d+)"/g)) ids.has(x) ? trung++ : ids.add(x);
+  assert.strictEqual(trung, 0, 'shape id trùng');
+  console.log('OK cod.js', n, 'thang');
 })().catch(e => { console.error(e); process.exit(1); });
