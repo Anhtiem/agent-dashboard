@@ -108,7 +108,7 @@ small{color:var(--mute);font-size:13px}
     <pre id="bg_log" style="white-space:pre-wrap;background:var(--f);padding:12px;border-radius:8px;min-height:160px;font-size:14px">Chọn file COD rồi bấm Tạo báo giá. Lần đầu trang tải bộ chạy Python (khoảng 15 MB), các lần sau nhanh hơn.</pre>
   </section>
 </main>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js" defer></script>
+<script src="py/pyodide.js" defer></script>
 <script src="jszip.min.js?v=2"></script>
 <script src="cod.js?v=4"></script>
 <script src="goi_y.js?v=2"></script>
@@ -392,9 +392,18 @@ async function moPy(bao) {
   if (py) return py;
   bao('Đang tải bộ chạy Python…');
   for (let i = 0; !window.loadPyodide && i < 60; i++) await new Promise(r => setTimeout(r, 500));
-  if (!window.loadPyodide) throw new Error('không tải được bộ chạy Python từ cdn.jsdelivr.net (mạng chặn hoặc chậm). Thử lại sau, hoặc dùng phần mềm trên máy.');
+  if (!window.loadPyodide) throw new Error('không tải được bộ chạy Python (py/pyodide.js). Tải lại trang (Ctrl+F5) rồi thử lại, hoặc dùng phần mềm trên máy.');
+  // server không phục vụ .zip/.whl: các file này nằm trong py/<tên>.json (base64), đổi lại khi Pyodide tải
+  const f0 = window.fetch;
+  window.fetch = async (u, o) => {
+    const s = String(u.url || u);
+    if (!/\/py\/[^/?#]+\.(zip|whl)$/.test(s)) return f0(u, o);
+    const r = await f0(s + '.json');
+    if (!r.ok) return r;
+    return new Response(Uint8Array.from(atob(await r.json()), c => c.charCodeAt(0)), {headers: {'Content-Type': 'application/octet-stream'}});
+  };
   const cham = setTimeout(() => bao('Vẫn đang tải bộ chạy Python… lần đầu có thể mất 1–2 phút.'), 30000);
-  const p = await loadPyodide().finally(() => clearTimeout(cham));
+  const p = await loadPyodide({indexURL: new URL('py/', location.href).href}).finally(() => clearTimeout(cham));
   bao('Đang tải thư viện Excel…');
   await p.loadPackage(['xlrd', 'pillow']);
   const F = p.FS; F.mkdirTree('/app/anh'); F.mkdirTree('/whl');
