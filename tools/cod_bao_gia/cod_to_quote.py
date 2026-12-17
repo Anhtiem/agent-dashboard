@@ -718,12 +718,16 @@ def main(argv=None):
     today = dt.date.today()
     raws, tables = read_cod(a.cod)
     lifts = [lift_info(r) for r in raws]
+    canh_bao = []
+    for e in lifts:  # COD để trống số lượng: tính 1 thang và báo để kiểm lại
+        if not e['qty']:
+            e['qty'] = 1
+            canh_bao.append(f'{e["no"]}: COD chưa có số lượng thang, đang tính 1 thang. Kiểm lại COD.')
     gia = parse_gia(a.gia)
     for e in lifts:
         e['price'] = gia.pop(ma_key(e['no']), None)
     if gia:
         sys.exit(f'--gia: không có mã thang {", ".join(gia)} trong COD')
-    canh_bao = []
     if a.bang_gia:
         bang = doc_bang_gia(a.bang_gia, raws[0].get('Project No.'))
         if not bang:
@@ -770,7 +774,7 @@ def main(argv=None):
     for e in lifts:
         ins = f'{e["install"]:,.0f}' if e['install'] else ('để trống – nhập tay' if a.lap_dat_trong else 'KHÔNG TRA ĐƯỢC – nhập tay')
         tb = f'{e["price"]:,.0f}' if e['price'] else 'CHƯA CÓ'
-        print(f'  - {e["no"]:<10} {e["model"]:<12} {e["load"]}kg  SL {e["qty"]}  thiết bị: {tb}  lắp đặt: {ins}')
+        print(f'  - {e["no"] or "?":<10} {e["model"] or "CHƯA CÓ KÝ HIỆU":<12} {e["load"]}kg  SL {e["qty"]}  thiết bị: {tb}  lắp đặt: {ins}')
     if any(not e['price'] for e in lifts):
         print('VIỆC CÒN LẠI: nhập giá thiết bị Linvol (cột F, sheet "Tính giá") và kiểm tra % lợi nhuận.')
     for x in canh_bao:

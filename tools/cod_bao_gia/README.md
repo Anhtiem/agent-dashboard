@@ -51,3 +51,11 @@ python cod_to_quote.py COD.xlsm --gia "FF1-FF4=541700000,P5=329500000" --loi-nhu
 - Dữ liệu: `thong_so_midea.csv` (229 dòng: MLVEL-RML, MLVEL-RMR đối trọng hông/sau, LTHX, LTHW, LTC, HOMI cabin/quan sát). Nguồn: Catalogue Midea Linvol 251215 (Planning Data) và Catalogue LINVOL V8 2025.
 - Thang chữa cháy dùng bảng thang khách. Thang quan sát MLVEL và thang ô tô: catalogue chưa có bảng, nhập tay.
 - Cập nhật: chép `thong_so_midea.csv` vào `Phuong_An\02_San_pham\`, sửa bằng Excel (giữ tên cột). Phần mềm ưu tiên file này.
+
+## Bản web (Lập COD)
+
+`tools/cod_web/` chạy trong trình duyệt, không cần Excel: `index.html` (giao diện), `cod.js` (sửa XML trong file .xlsm),
+`goi_y.js` (gợi ý theo `thong_so_midea.csv`). Ảnh lấy từ `cod_bao_gia/anh/`. Kiểm thử: `node tools/cod_web/test.js [COD_mau.xlsm]`.
+File COD mẫu không đưa lên repo; trên web anh tự chọn file, file chỉ nằm trong trình duyệt.
+Tab Báo giá trên web chạy chính `cod_to_quote.py` bằng Pyodide (Python trong trình duyệt). Sửa `cod_to_quote.py`,
+`mau_bao_gia.xlsx` hoặc thêm ảnh thì chạy `python tools/cod_web/dong_goi.py` rồi đăng lại `py_goi.json`, `anh_ds.json`.

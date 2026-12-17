@@ -55,7 +55,7 @@ def loc(bang, loai, v):
             ds = con
         else:
             note.append(f'Catalogue không có {ten} = {v.get(_addr(ten)) or x} cho lựa chọn này: bỏ qua điều kiện đó.')
-    return ds, note
+    return sorted(ds, key=lambda r: bool(r['bien_the'])), note   # bản tiêu chuẩn trước biến thể
 
 
 def _addr(ten):

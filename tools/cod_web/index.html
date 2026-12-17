@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lập COD &amp; báo giá thang máy</title>
+<meta name="claude:search" content="Công cụ lập COD (Contract Ordering Data) thang máy Linvol ngay trong trình duyệt, không cần Excel. Chọn file COD mẫu .xlsm, nhập thông tin dự án và từng thang, dùng gợi ý cabin, cửa, hố thang, OH, pit theo catalogue Midea, xem ảnh mẫu, rồi tải file COD. Tab Báo giá đọc COD và bảng giá sếp để tạo file báo giá Excel. Giao diện dạng biểu mẫu nhiều cột, nền trắng, dải xanh lục.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#111,#eef5f1);--mute:light-dark(#5a6460,#9fb3a9);
+--g:#00a86b;--gd:light-dark(#00704a,#3fd39a);--pk:light-dark(#ffd6e0,#4a2531);--line:light-dark(#d9e2dd,#1f3a2d);--f:light-dark(#f4f8f6,#0a2118);--red:light-dark(#b00020,#ff7a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Schibsted Grotesk',system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:20px max(16px,calc(50% - 620px))}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px;font-weight:800}
+header p{margin:0;max-width:70ch}
+#mau{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+main{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;gap:24px;padding:20px max(16px,calc(50% - 620px));align-items:start}
+@media(max-width:1100px){main{grid-template-columns:250px minmax(0,1fr)}#xem{grid-column:1/-1}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:20px;margin:0 0 10px;font-weight:800}
+h3{font-size:15px;margin:18px 0 6px;padding-top:10px;border-top:2px solid var(--ink)}
+label{display:block;font-size:14px;color:var(--mute);margin-top:8px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);min-height:44px}
+input:disabled,select:disabled{background:var(--f);color:var(--mute)}
+:focus-visible{outline:3px solid var(--gd);outline-offset:1px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:6px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button.chinh{background:var(--ink);color:var(--bg)}
+header button,header .btn{border-color:#fff;background:#fff;color:#04140d}
+button:disabled{opacity:.45;cursor:default}
+.hang{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.tab[aria-current=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#m_bg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}@media(max-width:860px){#m_bg{grid-template-columns:minmax(0,1fr)}}
+main[hidden],p[hidden],div[hidden]{display:none}
+#ds{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#ds li{border-bottom:1px solid var(--line)}
+#ds button{width:100%;text-align:left;border:0;border-radius:0;font-weight:400;display:flex;justify-content:space-between;gap:8px}
+#ds button[aria-current=true]{background:var(--pk);font-weight:600}
+.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 16px}
+#gy{background:var(--pk);padding:12px 14px;border-radius:8px;margin:14px 0}
+#gy p{margin:6px 0 0;font-size:14px}
+.canh{color:var(--red);font-weight:600}
+#xem{position:sticky;top:12px}
+#xem figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:200px;display:grid;place-items:center;background:#fff}
+#xem img{max-width:100%;max-height:420px}
+#xem figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+#tb{min-height:24px;font-weight:600}
+.an{display:none}
+small{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Lập COD &amp; báo giá thang máy</h1>
+  <nav class="hang" aria-label="Chức năng"><button id="tab_cod" class="tab">Lập COD</button><button id="tab_bg" class="tab">Báo giá</button></nav>
+  <div id="dau_cod"><p>Ghi thẳng vào file COD mẫu ngay trong trình duyệt: giữ macro, danh sách xổ xuống và khoá ô. Không cần Excel. File mẫu chỉ nằm trong máy anh, không gửi lên đâu.</p>
+  <div id="mau">
+    <label class="btn" for="f_mau" style="margin:0;display:inline-flex;align-items:center;color:#04140d">Chọn COD mẫu (.xlsm)</label>
+    <input id="f_mau" type="file" accept=".xlsm" class="an">
+    <span id="ten_mau">Chưa có COD mẫu.</span>
+  </div></div>
+  <p id="dau_bg" hidden>Đọc file COD và bảng giá sếp, tạo file báo giá Excel (thư, R1, thông số kỹ thuật, tính giá, ảnh). Chạy bằng code báo giá của phần mềm trên máy, ngay trong trình duyệt. Không tự điền giá: thang nào không khớp bảng giá thì để trống, nhập tay sau.</p>
+</header>
+<main id="m_cod">
+  <section>
+    <h2>Dự án</h2>
+    <div id="duan"></div>
+    <h2 style="margin-top:22px">Thang</h2>
+    <div class="hang">
+      <button id="b_them">Thêm</button><button id="b_nb">Nhân bản</button><button id="b_xoa">Xoá</button>
+    </div>
+    <ul id="ds"></ul>
+    <div class="hang" style="margin-top:20px">
+      <button id="b_xuat" class="chinh">Tải COD</button>
+    </div>
+    <div class="hang">
+      <button id="b_luu">Lưu dự án (.json)</button>
+      <label class="btn" for="f_mo" style="margin:0;display:inline-flex;align-items:center;color:var(--ink)">Mở dự án</label>
+      <input id="f_mo" type="file" accept=".json" class="an">
+    </div>
+    <p id="tb" role="status"></p>
+  </section>
+  <section id="form"><p>Chọn file COD mẫu (ví dụ COD_Template_Official_R9.xlsm) để bắt đầu. Trang nhớ file mẫu cho lần sau.</p></section>
+  <aside id="xem">
+    <h2>Ảnh mẫu</h2>
+    <figure><img id="anh" alt=""><figcaption id="anh_cap">Bấm vào ô mẫu cabin, trần, sàn, COP, LOP… để xem ảnh.</figcaption></figure>
+  </aside>
+</main>
+<main id="m_bg" hidden>
+  <section>
+    <h2>Báo giá từ COD</h2>
+    <label for="bg_cod">File COD (.xlsm, đã mở bằng Excel và lưu lại)</label><input id="bg_cod" type="file" accept=".xlsm,.xlsx">
+    <label for="bg_gia">Bảng giá sếp (.xls/.xlsx, không bắt buộc): tự lấy giá theo Project No. của COD, ngày mới nhất</label><input id="bg_gia" type="file" accept=".xls,.xlsx">
+    <div class="luoi">
+      <div><label for="bg_so">Số báo giá</label><input id="bg_so" placeholder="HCM-MD-ddmmyy/1"></div>
+      <div><label for="bg_ln">% lợi nhuận PPP</label><input id="bg_ln" inputmode="decimal" placeholder="để trống: theo file mẫu"></div>
+      <div><label for="bg_vat">Giá bảng sếp đã gồm VAT? Nhập % VAT để trừ</label><input id="bg_vat" inputmode="decimal" placeholder="vd 8, để trống: giữ nguyên"></div>
+    </div>
+    <label for="bg_tay">Giá thiết bị nhập tay (ưu tiên hơn bảng giá)</label><input id="bg_tay" placeholder="FF1-FF4=541700000, P5=329500000">
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input id="bg_ld" type="checkbox" style="width:auto;min-height:0"> Để trống giá lắp đặt (không tra theo COD)</label>
+    <div class="hang" style="margin-top:16px"><button id="bg_chay" class="chinh">Tạo báo giá</button><button id="bg_tai" disabled>Tải báo giá (.xlsx)</button></div>
+    <p id="bg_tb" role="status"></p>
+  </section>
+  <section>
+    <h2>Kết quả</h2>
+    <pre id="bg_log" style="white-space:pre-wrap;background:var(--f);padding:12px;border-radius:8px;min-height:160px;font-size:14px">Chọn file COD rồi bấm Tạo báo giá. Lần đầu trang tải bộ chạy Python (khoảng 15 MB), các lần sau nhanh hơn.</pre>
+  </section>
+</main>
+<script src="py/pyodide.js" defer></script>
+<script src="jszip.min.js?v=2"></script>
+<script src="cod.js?v=4"></script>
+<script src="goi_y.js?v=2"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const DAU = ['B2', 'B9', 'B10', 'D8', 'D26'];
+const NHAP = 'cod_nhap_v1';
+const st = {mau: null, buf: null, ten: '', du_an: {}, thang: [], cur: -1, bang: [], gy: []};
+let dl = null;
+const tb = s => { $('tb').textContent = s; };
+const t = () => st.thang[st.cur];
+
+// ---------- lưu tạm trong trình duyệt ----------
+function idb(fn) {
+  return new Promise((ok, loi) => {
+    const r = indexedDB.open('cod_web', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('mau');
+    r.onerror = () => loi(r.error);
+    r.onsuccess = () => { const tx = r.result.transaction('mau', 'readwrite'), q = fn(tx.objectStore('mau')); tx.oncomplete = () => ok(q.result); tx.onerror = () => loi(tx.error); };
+  });
+}
+const luuNhap = () => { try { localStorage.setItem(NHAP, JSON.stringify({du_an: st.du_an, thang: st.thang, cur: st.cur})); } catch (e) {} };
+
+// ---------- ảnh ----------
+function xemAnh(val, nhan) {
+  const s = String(val ?? '').trim();
+  if (!s) return;
+  const ma = [s, ...(s.toUpperCase().match(/[A-Z]{1,4}-?\d+[A-Z]*/g) || [])];
+  const img = $('anh'); let i = 0;
+  img.onerror = () => { i++; if (i < ma.length) img.src = `anh/${encodeURIComponent(ma[i])}.png`; else { img.removeAttribute('src'); $('anh_cap').textContent = `${nhan}: ${s} (chưa có ảnh)`; } };
+  img.onload = () => { $('anh_cap').textContent = `${nhan}: ${s}`; };
+  img.alt = `${nhan} ${s}`;
+  img.src = `anh/${encodeURIComponent(ma[0])}.png`;
+}
+
+// ---------- dự án ----------
+function veDuAn() {
+  const kh = (st.mau.truong[st.mau.loai[0]].find(f => f.addr === 'D7') || {}).chon || [];
+  $('duan').innerHTML = Object.entries(COD.DU_AN).map(([a, n]) => `<label for="da_${a}">${esc(n)}</label>` + (a === 'D7' && kh.length
+    ? `<select id="da_${a}" data-a="${a}"><option value=""></option>${kh.map(x => `<option${x === st.du_an[a] ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`
+    : `<input id="da_${a}" data-a="${a}" value="${esc(st.du_an[a])}">`)).join('');
+}
+$('duan').addEventListener('input', e => { const a = e.target.dataset.a; if (a) { st.du_an[a] = e.target.value.trim(); luuNhap(); } });
+
+// ---------- danh sách thang ----------
+function veDs() {
+  $('ds').innerHTML = st.thang.map((x, i) => `<li><button data-i="${i}" aria-current="${i === st.cur}"><span>${esc(x.ten || '(chưa đặt mã)')}</span><small>${esc(x.loai.replace(' Elevator', ''))} · SL ${esc(x.v.D8 || 1)}</small></button></li>`).join('');
+  const co = !!st.mau;
+  for (const id of ['b_them', 'b_nb', 'b_xoa', 'b_xuat', 'b_luu']) $(id).disabled = !co || (id !== 'b_them' && !t());
+}
+$('ds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.cur = +b.dataset.i; luuNhap(); veDs(); veForm(); } });
+$('b_them').onclick = () => {
+  const loai = t() ? t().loai : st.mau.loai[0];
+  st.thang.push(COD.thangMoi(st.mau, loai, 'Standard', null, `L${st.thang.length + 1}`));
+  st.cur = st.thang.length - 1; luuNhap(); veDs(); veForm();
+};
+$('b_nb').onclick = () => {
+  const n = JSON.parse(JSON.stringify(t())); n.ten = n.v.B9 = t().ten + '-2';
+  st.thang.splice(st.cur + 1, 0, n); st.cur++; luuNhap(); veDs(); veForm();
+};
+$('b_xoa').onclick = () => {
+  const b = $('b_xoa');
+  if (b.dataset.hoi !== '1') { b.dataset.hoi = '1'; b.textContent = `Xoá ${t().ten}?`; setTimeout(() => { b.dataset.hoi = ''; b.textContent = 'Xoá'; }, 3000); return; }
+  b.dataset.hoi = ''; b.textContent = 'Xoá';
+  st.thang.splice(st.cur, 1); st.cur = Math.min(st.cur, st.thang.length - 1); luuNhap(); veDs(); veForm();
+};
+
+// ---------- form một thang ----------
+function oNhap(f, x) {
+  const a = f.addr, val = x.v[a] ?? '';
+  const khoa = f.cong_thuc || COD.biKhoa(a, x.loai, x.cau_hinh);
+  const id = `o_${a}`;
+  let w;
+  if (f.cong_thuc) w = `<input id="${id}" value="(Excel tự tính)" disabled>`;
+  else if (f.chon.length) {
+    const ds = f.chon.map(String), cur = String(val);
+    if (cur && !ds.includes(cur)) ds.unshift(cur);
+    w = `<select id="${id}" data-a="${a}"${khoa ? ' disabled' : ''}><option value=""></option>${ds.map(c => `<option${c === cur ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+  } else w = `<input id="${id}" data-a="${a}" value="${esc(val)}"${khoa ? ' disabled' : ''}>`;
+  return `<div><label for="${id}" title="${esc(f.en)} (${a})">${esc(f.nhan)}</label>${w}<small id="m_${a}"></small></div>`;
+}
+
+function veForm() {
+  const x = t(), F = $('form');
+  if (!x) { F.innerHTML = st.mau ? '<p>Bấm Thêm để tạo thang.</p>' : F.innerHTML; return; }
+  const m = st.mau, sel = (id, ds, v) => `<select id="${id}">${ds.map(c => `<option${c === v ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+  let h = `<h2 id="h_tieu">Thang ${esc(x.ten)}</h2><div class="luoi">
+    <div><label for="h_ten">Mã thang (tên sheet)</label><input id="h_ten" value="${esc(x.ten)}"></div>
+    <div><label for="h_sl">Số lượng</label><input id="h_sl" inputmode="numeric" value="${esc(x.v.D8 ?? '')}"></div>
+    <div><label for="h_loai">Loại thang</label>${sel('h_loai', m.loai, x.loai)}</div>
+    <div><label for="h_ch">Cấu hình</label>${sel('h_ch', m.cau_hinh, x.cau_hinh)}</div>
+    <div><label for="h_cab">Mẫu cabin</label>${sel('h_cab', COD.mauCabin(m, x.loai), x.v.D26)}</div></div>
+    <div id="gy"><b>Gợi ý theo catalogue Midea: trả lời 5 câu cơ bản, phần còn lại tự điền (vẫn sửa tay được)</b>
+    <div class="luoi" id="gy_hoi"></div>
+    <label for="gy_ds" style="color:inherit">Phương án catalogue (chọn khác rồi bấm Áp dụng)</label>
+    <div class="hang" style="margin:6px 0 0"><select id="gy_ds" style="flex:1 1 300px"></select><button id="gy_ap">Áp dụng</button></div><div id="gy_tb"></div></div>`;
+  let muc = null, nhom = [];
+  const dong = () => { if (nhom.length) h += `<div class="luoi">${nhom.join('')}</div>`; nhom = []; };
+  for (const f of m.truong[x.loai]) {
+    if (DAU.includes(f.addr) || COD.DU_AN[f.addr]) continue;
+    if (f.muc !== muc) { dong(); muc = f.muc; h += `<h3>${esc(muc)}</h3>`; }
+    nhom.push(oNhap(f, x));
+  }
+  dong();
+  h += `<h3>Ghi chú</h3><label for="o_gc">Mỗi dòng 1 ô (A70…A79), tối đa 10 dòng</label><textarea id="o_gc" rows="5">${esc((x.ghi_chu || []).join('\n'))}</textarea>`;
+  F.innerHTML = h;
+  st.truoc = Object.fromEntries(GY.TANG.map(a => [a, x.v[a]]));
+  lamMoiGy(); veHoi();
+  xemAnh(x.v.D26, 'Mẫu cabin');
+}
+
+// 5 câu hỏi cơ bản: loại thang, phòng máy, tải trọng, tốc độ, số điểm dừng. Lựa chọn lấy từ catalogue.
+function veHoi() {
+  const x = t(), el = $('gy_hoi'); if (!el) return;
+  const so = (a, b) => parseFloat(a) - parseFloat(b), uniq = a => [...new Set(a)].filter(Boolean);
+  const chonO = a => ((st.mau.truong[x.loai].find(f => f.addr === a) || {}).chon || []).map(String);
+  let tai = uniq(GY.loc(st.bang, x.loai, {B11: x.v.B11})[0].map(r => r.tai)).sort(so);
+  let toc = uniq(GY.loc(st.bang, x.loai, {B11: x.v.B11, B13: x.v.B13})[0].flatMap(r => r.toc_do.split(';'))).sort(so);
+  if (!tai.length) tai = chonO('B13');
+  if (!toc.length) toc = chonO('B14');
+  const sel = (a, nhan, ds) => { const v = String(x.v[a] ?? ''); if (v && !ds.includes(v)) ds = [v, ...ds];
+    return `<div><label for="q_${a}">${nhan}</label><select id="q_${a}" data-q="${a}"><option value=""></option>${ds.map(c => `<option${c === v ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>`; };
+  el.innerHTML = `<div><label for="q_loai">1. Loại thang</label><select id="q_loai">${st.mau.loai.map(c => `<option${c === x.loai ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>` +
+    sel('B11', '2. Phòng máy', chonO('B11').length ? chonO('B11') : ['Machine Room', 'Machine Roomless']) +
+    sel('B13', '3. Tải trọng (kg)', tai) + sel('B14', '4. Tốc độ (m/s)', toc) +
+    `<div><label for="q_D11">5. Số điểm dừng (= số tầng = số cửa)</label><input id="q_D11" data-q="D11" inputmode="numeric" value="${esc(x.v.D11 ?? '')}"></div>`;
+}
+
+function lamMoiGy(chon) {
+  const x = t(), [ds, note] = GY.loc(st.bang, x.loai, x.v);
+  st.gy = ds;
+  $('gy_ds').innerHTML = ds.map((r, i) => `<option value="${i}">${esc(GY.nhan(r, x.v))}</option>`).join('');
+  $('gy_ap').disabled = !ds.length;
+  if (chon != null && ds[chon]) $('gy_ds').value = chon;
+  const canh = ds.length === 1 ? GY.kiemTra(ds[0], x.v) : [];
+  // dưới mỗi ô kích thước: giá trị catalogue (tối thiểu với hố, OH, pit) của phương án đang chọn
+  const r = ds[+($('gy_ds').value || 0)] || ds[0], g = r ? GY.giaTri(r, x.v) : {};
+  const TOI_THIEU = ['B20', 'B21', 'B22', 'B23'];
+  for (const a of KICH) { const m = $('m_' + a); if (m) m.textContent = g[a] ? `${TOI_THIEU.includes(a) ? 'Tối thiểu' : 'Catalogue'}: ${g[a]}` : ''; }
+  const mr = $('m_D22');
+  if (mr) mr.textContent = x.v.B11 === 'Machine Room' ? 'Catalogue không ghi chiều cao phòng máy (chỉ ghi phòng máy rộng = rộng hố, sâu = sâu hố): nhập theo bản vẽ.' : '';
+  if (ds.length > 1) note.push(`${ds.length} phương án, chọn thêm tải trọng/tốc độ/đối trọng để thu hẹp.`);
+  $('gy_tb').innerHTML = note.map(s => `<p>${esc(s)}</p>`).join('') + canh.map(s => `<p class="canh">${esc(s)}</p>`).join('');
+}
+
+function datGT(a, v) {
+  const x = t(); x.v[a] = v;
+  const el = $('o_' + a);
+  if (el && !el.disabled) {
+    if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === String(v))) el.add(new Option(v, v), 1);
+    el.value = v;
+  }
+}
+
+$('form').addEventListener('change', e => {
+  const x = t(), id = e.target.id;
+  if (id === 'q_loai') { $('h_loai').value = e.target.value; $('h_loai').dispatchEvent(new Event('change', {bubbles: true})); return; }
+  if (e.target.dataset.q) {
+    const a = e.target.dataset.q, v = e.target.value.trim();
+    datGT(a, v); suaO(a, v);
+    if (a !== 'D11' && st.gy.length) apGy(0, false);
+    veHoi(); return;
+  }
+  if (id === 'h_loai') {
+    const n = COD.thangMoi(st.mau, e.target.value, x.cau_hinh, null, x.ten); for (const k of ['D8', 'D10', 'D11', 'D12']) n.v[k] = x.v[k];
+    st.thang[st.cur] = n; luuNhap(); veDs(); veForm();
+  } else if (id === 'h_ch') { x.cau_hinh = x.v.B2 = e.target.value; luuNhap(); veForm(); }
+  else if (id === 'h_cab') { COD.apCabin(st.mau, x, e.target.value); luuNhap(); veForm(); }
+  else if (id === 'gy_ds') lamMoiGy(+e.target.value);
+  else if (e.target.dataset.a) {
+    const a = e.target.dataset.a;
+    suaO(a, e.target.value);
+    if (['D9', 'B11', 'B12', 'B13', 'B14', 'D13', 'D18'].includes(a) && st.gy.length) apGy(0, true);
+  }
+});
+$('form').addEventListener('input', e => {
+  const x = t(), id = e.target.id;
+  if (id === 'h_ten') { x.ten = x.v.B9 = e.target.value.trim(); $('h_tieu').textContent = 'Thang ' + x.ten; luuNhap(); veDs(); }
+  else if (id === 'h_sl') { x.v.D8 = e.target.value.trim(); luuNhap(); veDs(); }
+  else if (id === 'o_gc') { x.ghi_chu = e.target.value.split('\n').filter(s => s.trim()).slice(0, 10); luuNhap(); }
+  else if (id === 'q_D11') { datGT('D11', e.target.value.trim()); suaO('D11', e.target.value.trim()); }
+  else if (e.target.tagName === 'INPUT' && e.target.dataset.a) suaO(e.target.dataset.a, e.target.value);
+});
+function suaO(a, v) {
+  const x = t(); x.v[a] = v;
+  if (GY.TANG.includes(a)) {
+    for (const [b, y] of Object.entries(GY.dongBoTang(x.v, a, st.truoc[a]))) { datGT(b, y); st.truoc[b] = y; }
+    st.truoc[a] = v;
+  }
+  if (['D9', 'B11', 'B12', 'B13', 'B14', 'D13', 'D18', 'B20', 'B21', 'B22', 'B23'].includes(a)) lamMoiGy();
+  if (['B11', 'B13', 'B14', 'D10', 'D11', 'D12'].includes(a) && document.activeElement?.dataset.q !== 'D11') veHoi();
+  luuNhap();
+}
+$('form').addEventListener('focusin', e => {
+  const el = e.target;
+  if (el.id === 'h_cab') return xemAnh(el.value, 'Mẫu cabin');
+  if (el.dataset && el.dataset.a) xemAnh(el.value, el.closest('div').querySelector('label').textContent);
+});
+// Đổi tải trọng/tốc độ/đối trọng…: tự lấy kích thước cabin, cửa, hố, OH, pit theo phương án gợi ý đầu tiên
+var KICH = ['B18', 'B20', 'B21', 'B22', 'B23', 'B26', 'B27', 'B28', 'B29', 'B30'];
+function apGy(i, chiKich) {
+  const x = t(), r = st.gy[i], n = st.gy.length;
+  if (!r) return;
+  const chon = Object.fromEntries(st.mau.truong[x.loai].map(f => [f.addr, f.chon]));
+  for (const [a, v] of Object.entries(GY.giaTri(r, x.v, chon))) if (!chiKich || KICH.includes(a)) datGT(a, v);
+  luuNhap(); lamMoiGy(i);
+  tb(chiKich ? `Đã cập nhật kích thước theo catalogue: ${GY.nhan(r, x.v)}` + (n > 1 ? ` (có ${n} phương án, đổi trong ô gợi ý rồi bấm Áp dụng)` : '')
+    : 'Đã áp dụng gợi ý catalogue. Kiểm lại trước khi xuất.');
+}
+$('form').addEventListener('click', e => { if (e.target.id === 'gy_ap') apGy(+$('gy_ds').value, false); });
+
+// ---------- mẫu COD ----------
+async function napMau(buf, ten, giu) {
+  tb('Đang đọc COD mẫu…');
+  try { st.mau = await COD.docMau(buf); } catch (e) { tb('Không đọc được COD mẫu: ' + e.message); return; }
+  st.buf = buf; st.ten = ten;
+  $('ten_mau').textContent = `COD mẫu: ${ten} · ${st.mau.slots.length} sheet thang`;
+  let nhap = null; try { nhap = JSON.parse(localStorage.getItem(NHAP)); } catch (e) {}
+  if (giu && nhap && nhap.thang && nhap.thang.length) { st.du_an = nhap.du_an || {}; st.thang = nhap.thang.filter(x => st.mau.truong[x.loai]); st.cur = Math.min(nhap.cur || 0, st.thang.length - 1); }
+  else if (!st.thang.length) { st.thang = [COD.thangMoi(st.mau, st.mau.loai[0], 'Standard', null, 'L1')]; st.cur = 0; }
+  veDuAn(); veDs(); veForm();
+  tb(st.mau.canh_bao || '');
+}
+$('f_mau').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const buf = await f.arrayBuffer();
+  try { await idb(s => s.put({ten: f.name, buf}, 'mau')); } catch (err) {}
+  napMau(buf, f.name, !st.mau);
+});
+
+// ---------- lưu / mở / xuất ----------
+const ma = () => (st.du_an.B5 || 'CHUA-CO-MA').replace(/[\\/:*?"<>|]/g, '_');
+const ngay = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; };
+const duAnJson = () => JSON.stringify({cod_mau: st.ten, du_an: st.du_an, thang: st.thang}, null, 1);
+async function luuFile(filename, data, bao = tb) {
+  if (!dl) { bao('Trang chưa được phép tải file ở chế độ xem này. Mở trang trên claude.ai để tải.'); return false; }
+  try { await dl.save({filename, data}); return true; }
+  catch (e) { bao(e.code === 'declined' ? 'Đã huỷ tải file.' : `Không tải được (${e.code || e.message}).`); return false; }
+}
+$('b_luu').onclick = async () => { if (await luuFile(`COD_${ma()}.json`, duAnJson())) tb('Đã lưu dự án.'); };
+$('f_mo').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    st.du_an = d.du_an || {}; st.thang = (d.thang || []).filter(x => st.mau.truong[x.loai]); st.cur = st.thang.length ? 0 : -1;
+    luuNhap(); veDuAn(); veDs(); veForm(); tb(`Đã mở ${f.name}.`);
+  } catch (err) { tb('File dự án không đọc được: ' + err.message); }
+  e.target.value = '';
+});
+$('b_xuat').onclick = async () => {
+  const ten = st.thang.map(x => (x.ten || '').toLowerCase());
+  if (!ten.every(Boolean) || new Set(ten).size < ten.length) { tb('Mã thang phải có và không trùng nhau (mỗi thang là 1 sheet).'); return; }
+  const b = $('b_xuat'); b.disabled = true; tb('Đang ghi COD…');
+  try {
+    const stem = `${ngay()}_COD_${ma()}_v1`;
+    const out = await COD.ghiCOD(st.buf, st.du_an, st.thang, st.mau);
+    const z = new JSZip();
+    z.file(stem + '.xlsm', out);
+    z.file(stem + '.json', duAnJson());
+    const blob = await z.generateAsync({type: 'blob'});
+    if (await luuFile(stem + '.zip', blob)) tb(`Đã tải ${stem}.zip: giải nén ra file .xlsm (kèm file dự án .json để mở lại).`);
+  } catch (e) { tb('Lỗi khi ghi COD: ' + e.message); }
+  b.disabled = false;
+};
+
+// ---------- báo giá (chạy cod_to_quote.py bằng Pyodide) ----------
+function tab(bg) {
+  $('m_cod').hidden = $('dau_cod').hidden = bg; $('m_bg').hidden = $('dau_bg').hidden = !bg;
+  $('tab_cod').setAttribute('aria-current', !bg); $('tab_bg').setAttribute('aria-current', bg);
+}
+$('tab_cod').onclick = () => { history.replaceState(null, '', '#lap-cod'); tab(false); };
+$('tab_bg').onclick = () => { history.replaceState(null, '', '#bao-gia'); tab(true); };
+addEventListener('hashchange', () => tab(location.hash === '#bao-gia'));
+tab(location.hash === '#bao-gia');
+
+let py = null, bg = null;
+const tai = async f => new Uint8Array(await (await fetch(f)).arrayBuffer());
+async function moPy(bao) {
+  if (py) return py;
+  bao('Đang tải bộ chạy Python…');
+  for (let i = 0; !window.loadPyodide && i < 60; i++) await new Promise(r => setTimeout(r, 500));
+  if (!window.loadPyodide) throw new Error('không tải được bộ chạy Python (py/pyodide.js). Tải lại trang (Ctrl+F5) rồi thử lại, hoặc dùng phần mềm trên máy.');
+  // server không phục vụ .zip/.whl: các file này nằm trong py/<tên>.json (base64), đổi lại khi Pyodide tải
+  const f0 = window.fetch;
+  window.fetch = async (u, o) => {
+    const s = String(u.url || u);
+    if (!/\/py\/[^/?#]+\.(zip|whl)$/.test(s)) return f0(u, o);
+    const r = await f0(s + '.json');
+    if (!r.ok) return r;
+    return new Response(Uint8Array.from(atob(await r.json()), c => c.charCodeAt(0)), {headers: {'Content-Type': 'application/octet-stream'}});
+  };
+  const cham = setTimeout(() => bao('Vẫn đang tải bộ chạy Python… lần đầu có thể mất 1–2 phút.'), 30000);
+  const p = await loadPyodide({indexURL: new URL('py/', location.href).href}).finally(() => clearTimeout(cham));
+  bao('Đang tải thư viện Excel…');
+  await p.loadPackage(['xlrd', 'pillow']);
+  const F = p.FS; F.mkdirTree('/app/anh'); F.mkdirTree('/whl');
+  for (const [f, b64] of Object.entries(await (await fetch('py_goi.json')).json())) F.writeFile(f, Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+  p.runPython("import zipfile,glob,site\nfor w in glob.glob('/whl/*.whl'): zipfile.ZipFile(w).extractall(site.getsitepackages()[0])");
+  bao('Đang tải ảnh mẫu…');
+  const ds = await (await fetch('anh_ds.json')).json();
+  await Promise.all(ds.map(async f => F.writeFile('/app/anh/' + f, await tai('anh/' + encodeURIComponent(f)))));
+  return py = p;
+}
+$('bg_chay').onclick = async () => {
+  const cod = $('bg_cod').files[0], gia = $('bg_gia').files[0], bao = s => { $('bg_tb').textContent = s; };
+  if (!cod) { bao('Chọn file COD trước.'); return; }
+  $('bg_chay').disabled = true; $('bg_tai').disabled = true; bg = null;
+  try {
+    const p = await moPy(bao), F = p.FS;
+    for (const f of ['/app/cod.xlsm', '/app/gia.xls', '/app/gia.xlsx', '/app/bg.xlsx']) if (F.analyzePath(f).exists) F.unlink(f);
+    F.writeFile('/app/cod.xlsm', new Uint8Array(await cod.arrayBuffer()));
+    const argv = ['/app/cod.xlsm', '-o', '/app/bg.xlsx'];
+    if (gia) { const g = '/app/gia.' + (gia.name.toLowerCase().endsWith('.xls') ? 'xls' : 'xlsx'); F.writeFile(g, new Uint8Array(await gia.arrayBuffer())); argv.push('--bang-gia', g); }
+    const v = id => $(id).value.trim().replace(',', '.');
+    if (v('bg_so')) argv.push('--so-bg', $('bg_so').value.trim());
+    if (v('bg_ln')) argv.push('--loi-nhuan', v('bg_ln'));
+    if (v('bg_vat')) argv.push('--tru-vat', v('bg_vat'));
+    if ($('bg_tay').value.trim()) argv.push('--gia', $('bg_tay').value.trim());
+    if ($('bg_ld').checked) argv.push('--lap-dat-trong');
+    bao('Đang tạo báo giá…');
+    let log = '';
+    p.setStdout({batched: s => { log += s + '\n'; }}); p.setStderr({batched: s => { log += s + '\n'; }});
+    p.globals.set('ARGV', p.toPy(argv));
+    await p.runPythonAsync(`import sys, importlib
+sys.path.insert(0, '/app')
+import cod_to_quote as Q
+Q.CHUA_DICH.clear()
+try:
+    Q.main(list(ARGV))
+except SystemExit as e:
+    if e.code: print('LỖI:', e.code)
+except Exception as e:
+    import traceback
+    print('LỖI:', type(e).__name__, e)
+    traceback.print_exc()`);
+    log = log.replace(/^Đã tạo: .*\n/m, '').replace(/\(lưu <MÃ>\.png vào .* rồi chạy lại\)/, '(thêm ảnh trong phần mềm trên máy)');
+    $('bg_log').textContent = log.trim() || '(không có thông báo)';
+    if (F.analyzePath('/app/bg.xlsx').exists) {
+      const so = (log.match(/\d+ nhóm thang/) || [''])[0];
+      bg = {data: F.readFile('/app/bg.xlsx'), ten: (cod.name.match(/ELV-\d{4}-\d+/i) || [cod.name.replace(/\.xls[mx]$/i, '').replace(/\s*-\s*COD.*$/i, '')])[0]};
+      $('bg_tai').disabled = false; bao(`Xong (${so}). Bấm Tải báo giá.`);
+    } else bao('Không tạo được báo giá: xem thông báo bên phải.');
+  } catch (e) { bao('Lỗi: ' + e.message); $('bg_log').textContent = String(e.stack || e); }
+  $('bg_chay').disabled = false;
+};
+$('bg_tai').onclick = async () => {
+  if (!bg) return;
+  if (await luuFile(`${ngay()}_Bao-gia-thang-may_${bg.ten.replace(/[\\/:*?"<>|]/g, '_')}.xlsx`, bg.data.slice(), s => { $('bg_tb').textContent = s; })) $('bg_tb').textContent = 'Đã tải báo giá. Mở bằng Excel để kiểm tra giá trước khi gửi.';
+};
+
+// ---------- khởi động ----------
+veDs();
+fetch('thong_so_midea.csv').then(r => r.ok ? r.text() : '').then(s => { st.bang = s ? GY.csv(s) : []; if (t()) { lamMoiGy(); veHoi(); } }).catch(() => {});
+idb(s => s.get('mau')).then(m => m && napMau(m.buf, m.ten, true)).catch(() => {});
+if (window.claude) claude.use('downloads').then(d => { dl = d; }).catch(() => {});
+}
+</script>
+</body>
+</html>
